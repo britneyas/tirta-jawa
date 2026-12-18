@@ -117,6 +117,8 @@ summary{cursor:pointer;font-weight:700;min-height:24px}
 .finds{display:grid;gap:14px;margin:6px 0 16px}
 .finds div{display:flex;gap:12px}.finds svg{flex:none;color:var(--lo);margin-top:2px}
 .finds b{display:block}
+.askrow{display:flex;gap:8px}.askx{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.askx button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font:13px inherit;font-family:inherit;color:var(--navy);cursor:pointer;min-height:36px}.askx button:hover{background:var(--lblue)}
+.aska:not(:empty){border-left:4px solid var(--teal);background:var(--bg);border-radius:0 12px 12px 0;padding:14px 18px}.aska p{margin:0 0 8px}.aska .q{font-weight:700;color:var(--teal);margin-bottom:6px}
 .why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
 .why .card h3{font-size:16px;margin:10px 0 6px}.why .card p{margin:0;font-size:14px;color:var(--mut)}
 @media(max-width:1000px){.hero,.ovg{grid-template-columns:minmax(0,1fr)}.why{grid-template-columns:minmax(0,1fr)}}
@@ -165,6 +167,9 @@ summary{cursor:pointer;font-weight:700;min-height:24px}
 </div>
 </div>
 
+<div class="card ask" style="margin-top:20px"><div class="ch"><div class="ic" data-i="bulb"></div><div><h3>Tanya TirtaJawa</h3><p>Jawaban disusun dari data Podes 2025 dan dokumentasi penelitian, bukan dikarang oleh AI.</p></div></div>
+<form id="askf" class="askrow"><input id="askq" placeholder="Contoh: Kenapa Kota Pekalongan tinggi?" aria-label="Pertanyaan" autocomplete="off"><button class="btn" type="submit">Tanya</button></form>
+<div class="askx" id="askx"></div><div id="aska" class="aska" aria-live="polite"></div></div>
 <h2 style="font-size:24px;margin:34px 0 4px">Kenapa ini penting</h2>
 <div class="why">
 <div class="card"><div class="ic" style="width:40px;height:40px;border-radius:12px;background:var(--lblue);color:var(--ocean);display:grid;place-items:center" data-i="river"></div><h3>Sungai melintasi batas wilayah</h3><p>Pencemaran di hulu bisa terasa di hilir. Analisis spasial melihat apakah wilayah yang bertetangga punya pola pelaporan yang mirip, bukan hanya melihat tiap wilayah sendiri-sendiri.</p></div>
@@ -181,6 +186,12 @@ summary{cursor:pointer;font-weight:700;min-height:24px}
 .ctl>*{flex:1 1 200px}
 .side .card+.card{margin-top:16px}
 .ind h4{font-size:15px;margin-bottom:4px}
+.mtop{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.mleg{display:none;background:rgba(255,255,255,.95);border-radius:10px;padding:10px 12px;box-shadow:0 2px 8px rgba(23,50,77,.15);font:12px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;color:#17324D;max-width:210px}
+.mleg b{display:block;margin-bottom:4px}
+@media(max-width:1000px){.mleg{display:block;max-width:150px;max-height:150px;overflow:auto;font-size:11px;padding:8px}}
+@media(max-width:600px){.bigmap{height:340px!important}}.mleg .lisaL div{margin:2px 0;font-size:12px}
+.bl{display:flex;align-items:flex-end;gap:10px;margin-top:6px}.bl span{display:flex;flex-direction:column;align-items:center;gap:2px}.bl i{display:block;border-radius:50%;border:1px solid #17324D;background:#9CCFCB}
 .lisaL div{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
 [data-i]{display:inline-flex;flex:none}
 .sw{width:14px;height:14px;border-radius:3px;flex:none;display:inline-block;border:1px solid rgba(0,0,0,.12)}
@@ -190,7 +201,9 @@ summary{cursor:pointer;font-weight:700;min-height:24px}
 <div class="vh"><h1>Jelajahi peta</h1><p>Pilih lapisan data, saring provinsi, atau cari kabupaten/kota. Arahkan kursor untuk melihat angka, klik wilayah untuk membuka profilnya.</p></div>
 <div class="mx">
 <div class="card">
-<div class="ctl"><select id="layer" aria-label="Lapisan data"></select><select id="pprov" aria-label="Provinsi"><option value="">Semua provinsi</option></select><input id="pq" list="dl" placeholder="Cari kabupaten/kota" aria-label="Cari di peta"><datalist id="dl"></datalist></div>
+<div class="mtop"><div class="seg" role="group" aria-label="Mode peta"><button aria-pressed="true" data-pm="choro">Choropleth</button><button aria-pressed="false" data-pm="bubble">Bubble</button></div><p class="sm mut" id="pmdesc" style="margin:0;flex:1 1 260px"></p><button class="btn sec" id="preset" style="min-height:40px">Reset filter</button></div>
+<div class="ctl"><select id="layer" aria-label="Lapisan data"></select><select id="pprov" aria-label="Provinsi"><option value="">Semua provinsi</option></select><select id="plisa" aria-label="Filter LISA"><option value="">Semua kategori LISA</option><optgroup label="LISA laju desa tercemar"><option value="ly:HH">HH: Tinggi-Tinggi</option><option value="ly:LH">LH: Rendah-Tinggi</option><option value="ly:NS">Tidak signifikan</option></optgroup><optgroup label="LISA residual baseline"><option value="lr:LL">LL: Rendah-Rendah</option><option value="lr:HL">HL: Tinggi-Rendah</option><option value="lr:LH">LH: Rendah-Tinggi</option><option value="lr:NS">Tidak signifikan</option></optgroup></select><input id="pq" list="dl" placeholder="Cari kabupaten/kota" aria-label="Cari di peta"><datalist id="dl"></datalist></div>
+<p class="sm" id="pcount" style="margin:-4px 0 10px" role="status"></p>
 <div class="bigmap" id="pmap" role="region" aria-label="Peta interaktif"></div>
 <p class="src">Sumber data: BPS, Statistik Potensi Desa 2025. Tahun data: 2025. Batas wilayah: Kemendagri 2020 (hanya untuk tampilan). Peta dasar © OpenStreetMap, © CARTO.</p>
 </div>
@@ -289,11 +302,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--lblue)}
 <h2 style="font-size:24px;margin:36px 0 4px">Peringkat wilayah</h2>
 <p class="mut" style="margin:0 0 4px;max-width:800px">Peringkat ini berdasarkan <b>pelaporan</b> pencemaran air oleh aparat desa (Podes 2025), bukan peringkat kualitas air. Wilayah dengan sedikit laporan belum tentu airnya lebih bersih.</p>
 <div class="rank">
-<div class="card"><div class="mhead" style="margin-bottom:10px"><h3 style="font-size:17px">10 wilayah tertinggi</h3><div class="seg" role="group" aria-label="Indikator peringkat"><button aria-pressed="true" data-r="pct">Persentase</button><button aria-pressed="false" data-r="y">Jumlah desa</button></div></div><div id="top10"></div><p class="src" id="top10n"></p></div>
-<div class="card"><div class="tb"><input id="tq" placeholder="Cari kabupaten/kota" aria-label="Cari di tabel"><select id="tp" aria-label="Saring provinsi"><option value="">Semua provinsi</option></select></div>
-<div class="scroll"><table id="tbl"><thead><tr><th class="s" data-k="rk" aria-sort="ascending">#</th><th class="s" data-k="nama">Kabupaten/kota</th><th class="s" data-k="pct">% desa</th><th class="s" data-k="y">Desa tercemar</th><th class="s" data-k="n">Jumlah desa</th><th class="s" data-k="ly">LISA</th></tr></thead><tbody></tbody></table></div>
+<div class="card"><h3 style="font-size:17px;margin-bottom:10px" id="t10t">10 wilayah tertinggi</h3><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><div class="seg" role="group" aria-label="Indikator"><button aria-pressed="true" data-r="pct">Persentase</button><button aria-pressed="false" data-r="y">Jumlah desa</button></div><div class="seg" role="group" aria-label="Urutan"><button aria-pressed="true" data-o="top">10 tertinggi</button><button aria-pressed="false" data-o="bot">10 terendah</button></div></div><div id="top10"></div><p class="src" id="top10n"></p></div>
+<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><span class="sm mut">Peringkat menurut</span><div class="seg" role="group" aria-label="Dasar peringkat"><button aria-pressed="true" data-rb="pct">Persentase</button><button aria-pressed="false" data-rb="y">Jumlah desa</button></div></div><div class="tb"><input id="tq" placeholder="Cari kabupaten/kota" aria-label="Cari di tabel"><select id="tp" aria-label="Saring provinsi"><option value="">Semua provinsi</option></select></div>
+<div class="scroll"><table id="tbl"><thead><tr><th class="s" data-k="rr" aria-sort="ascending">#</th><th class="s" data-k="nama">Kabupaten/kota</th><th class="s" data-k="pct">% desa</th><th class="s" data-k="y">Desa tercemar</th><th class="s" data-k="n">Jumlah desa</th><th class="s" data-k="ly">LISA</th></tr></thead><tbody></tbody></table></div>
 <div class="pg"><span class="sm mut" id="pgi"></span><div style="display:flex;gap:6px"><button id="pgp" aria-label="Halaman sebelumnya">&lsaquo;</button><button id="pgn" aria-label="Halaman berikutnya">&rsaquo;</button></div></div>
-<p class="src"><span class="tag" style="background:#FBE3DC;color:#8A2E1C">10 teratas</span> <span class="tag" style="background:var(--green);color:#1F5B3E">10 terbawah</span> menurut persentase. Klik baris untuk membuka profil.</p></div>
+<p class="src"><span class="tag" style="background:#FBE3DC;color:#8A2E1C">10 teratas</span> <span class="tag" style="background:var(--green);color:#1F5B3E">10 terbawah</span> menurut dasar peringkat yang dipilih. Klik baris untuk membuka profil.</p></div>
 </div>
 </section>
 
@@ -304,6 +317,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--lblue)}
 .ac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .ac figure{margin:0;text-align:center;font-size:13px}.ac figcaption b{display:block;font-size:13.5px}
 .lmaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.lpn{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:10px}.lbig{font-size:15px;color:var(--mut);white-space:nowrap}.lbig b{font-size:40px;color:var(--navy);font-weight:800}
+.lcnt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.lcat{display:flex;gap:8px;flex-wrap:wrap}.lcat button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font:600 13.5px inherit;font-family:inherit;color:var(--navy)}.lcat button[aria-selected=true]{border-color:var(--teal);background:var(--mint)}
+.mtbl td,.mtbl th{padding:8px 10px}.mtbl tr.win td{background:var(--mint);font-weight:700}
 .lmap{height:380px;border-radius:12px;border:1px solid var(--line);background:#EAF3F7}
 .dg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .dg .card h4{font-size:15px}.dg .v{font-size:17px;font-weight:800;margin:6px 0}.dg p{font-size:13.5px;margin:6px 0 0}
@@ -328,10 +345,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--lblue)}
 <h2 style="font-size:22px;margin:30px 0 4px">Klaster lokal (LISA)</h2>
 <p class="mut" style="margin:0 0 14px;max-width:860px">Dua peta di bawah menjawab pertanyaan yang berbeda dan tidak boleh dibaca sebagai satu hasil. Wilayah yang tidak diberi warna kategori tidak signifikan.</p>
 <div class="lmaps">
-<div class="card"><h3 style="font-size:17px">LISA variabel respons (laju desa tercemar)</h3><p class="sm mut" style="margin:4px 0 10px">Di mana laju pelaporan tinggi atau rendah mengelompok? <b>7 dari 113</b> wilayah signifikan.</p><div class="lmap" id="lmapY" role="region" aria-label="Peta LISA respons"></div><div id="llY" style="margin-top:10px"></div></div>
-<div class="card"><h3 style="font-size:17px">LISA residual model baseline (COM-Poisson)</h3><p class="sm mut" style="margin:4px 0 10px">Setelah faktor X dimasukkan, apakah sisa kesalahan model masih mengelompok? <b>5 dari 113</b> wilayah signifikan.</p><div class="lmap" id="lmapR" role="region" aria-label="Peta LISA residual"></div><div id="llR" style="margin-top:10px"></div></div>
+<div class="card"><div class="lpn"><div><span class="pill" style="background:var(--lblue);color:var(--navy)">Panel 1</span><h3 style="font-size:17px;margin-top:6px">LISA variabel respons</h3><p class="sm mut" style="margin:4px 0 0">Wilayah dengan pola lokal signifikan pada laju desa yang melaporkan pencemaran air (Y/N).</p></div><div class="lbig"><b>7</b>/113</div></div><div class="lcnt" id="lcY"></div><div class="lmap" id="lmapY" role="region" aria-label="Peta LISA respons"></div><div id="llY" style="margin-top:10px"></div></div>
+<div class="card"><div class="lpn"><div><span class="pill" style="background:var(--mint);color:var(--teal)">Panel 2</span><h3 style="font-size:17px;margin-top:6px">LISA residual model baseline</h3><p class="sm mut" style="margin:4px 0 0">Wilayah dengan pola lokal signifikan pada residual model COM-Poisson global, setelah X1 sampai X10 dimasukkan.</p></div><div class="lbig"><b>5</b>/113</div></div><div class="lcnt" id="lcR"></div><div class="lmap" id="lmapR" role="region" aria-label="Peta LISA residual"></div><div id="llR" style="margin-top:10px"></div></div>
 </div>
-<div class="card lisaL" style="margin-top:16px"><div style="display:flex;gap:18px;flex-wrap:wrap" id="lkey"></div><p class="sm mut" style="margin:8px 0 0">Huruf pertama: nilai wilayah itu. Huruf kedua: nilai rata-rata tetangganya. Contoh LH = wilayah rendah yang dikelilingi tetangga tinggi.</p></div>
+<div class="card" style="margin-top:16px"><h3 style="font-size:16px;margin-bottom:4px">Arti kategori LISA</h3><p class="sm mut" style="margin:0 0 10px">Klik kategori untuk melihat artinya dan wilayah mana saja yang termasuk.</p><div class="lcat" id="lkey" role="tablist"></div><div id="lexp" class="note" style="margin-top:12px"></div></div>
 
 <h2 style="font-size:22px;margin:30px 0 12px">Diagnostik statistik</h2>
 <div class="dg" id="diag"></div>
@@ -342,9 +359,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--lblue)}
 <div class="card aicg" id="aic"></div>
 <div class="card"><div class="ch"><div class="ic" data-i="check"></div><div><h3>Model terpilih: GWCOMPR</h3><p>Geographically Weighted Conway-Maxwell-Poisson Regression</p></div></div>
 <table><tbody><tr><td class="mut">AICc</td><td><b>836,79</b></td></tr><tr><td class="mut">Kernel</td><td>Adaptive bisquare</td></tr><tr><td class="mut">Bandwidth</td><td><b>q = 112</b> tetangga dari 113 wilayah</td></tr><tr><td class="mut">Pseudo-R²</td><td><b>0,794</b></td></tr></tbody></table>
-<div class="warn" style="margin-top:14px"><b>Tentang q = 112.</b> Setiap estimasi lokal memakai 112 wilayah terdekat, dengan bobot yang mengecil menurut jarak. Karena hampir seluruh wilayah ikut dipakai, koefisien antarwilayah cenderung mirip dan variasi lokal yang ditangkap lemah. Ini sejalan dengan AICc GWCOMPR (836,79) yang hanya sedikit lebih kecil dari COM-Poisson global (838,67).</div>
+<div class="warn" style="margin-top:14px"><b>Tentang q = 112.</b> Bandwidth ini hampir sama dengan jumlah wilayah studi (113). Artinya setiap estimasi lokal memakai lingkungan spasial yang sangat luas, dengan bobot yang mengecil menurut jarak. Variasi hubungan antarwilayah tetap bisa ada, tetapi cenderung halus, sehingga koefisien lokal perlu ditafsirkan dengan hati-hati. AICc GWCOMPR (836,79) juga hanya sedikit lebih kecil dari COM-Poisson global (838,67).</div>
 <p class="sm mut" style="margin:12px 0 0">Keterbatasan: AICc hanya membandingkan model yang dicoba. Selisih kecil antarmodel sebaiknya tidak dibaca sebagai perbedaan yang besar.</p></div>
 </div>
+<div class="card" style="margin-top:20px"><div class="ch"><div class="ic" data-i="book"></div><div><h3>Ringkasan semua model</h3><p>Arahkan kursor ke judul kolom untuk penjelasan metrik</p></div></div><div class="scroll"><table class="mtbl" id="mtbl"></table></div></div>
 </section>
 
 <!-- ================= EDUKASI ================= -->
@@ -439,7 +457,7 @@ pre.tpl{white-space:pre-wrap;background:var(--navy);color:#E8F1F5;border-radius:
 <li>Podes berisi laporan aparat desa/kelurahan, bukan hasil pengukuran atau uji laboratorium kualitas air.</li>
 <li>Wilayah dengan sedikit laporan belum tentu airnya lebih bersih. Bisa jadi pencemaran tidak terlihat atau tidak dilaporkan.</li>
 <li>Data satu tahun dan tingkat kabupaten/kota, sehingga hasilnya keterkaitan, bukan sebab-akibat, dan tidak bisa langsung diterapkan ke desa tertentu.</li>
-<li>Bandwidth q = 112 mendekati seluruh wilayah, jadi perbedaan pengaruh antarwilayah relatif kecil.</li>
+<li>Bandwidth q = 112 hampir sama dengan jumlah wilayah (113), menandakan lingkungan spasial yang luas. Estimasi lokal perlu ditafsirkan dengan hati-hati.</li>
 <li>Uji signifikansi lokal di 113 wilayah tidak dikoreksi untuk pengujian berganda.</li>
 <li>Batas wilayah di peta website (Kemendagri 2020) hanya untuk tampilan. Matriks bobot di analisis dibentuk dari GADM.</li>
 </ul>

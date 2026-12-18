@@ -20,6 +20,7 @@ const Y=sum(DATA.map(r=>r.y)),N=sum(DATA.map(r=>r.n)),AVG=100*Y/N;
 const PROVL=[...new Set(DATA.map(r=>r.prov))];
 const PAVG=Object.fromEntries(PROVL.map(p=>{const rs=DATA.filter(r=>r.prov==p);return [p,100*sum(rs.map(r=>r.y))/sum(rs.map(r=>r.n))]}));
 const byPct=[...DATA].sort((a,b)=>b.pct-a.pct);byPct.forEach((r,i)=>r.rk=i+1);
+[...DATA].sort((a,b)=>b.y-a.y||b.pct-a.pct).forEach((r,i)=>r.rkY=i+1);DATA.forEach(r=>r.rr=r.rk);
 const quant=(k,q)=>{const s=DATA.map(r=>r[k]).sort((a,b)=>a-b),p=(s.length-1)*q,lo=Math.floor(p);return s[lo]+(s[Math.ceil(p)]-s[lo])*(p-lo)};
 const MED=Object.fromEntries(XK.map(k=>[k,quant(k,.5)])),Q1=Object.fromEntries(XK.map(k=>[k,quant(k,.25)])),Q3=Object.fromEntries(XK.map(k=>[k,quant(k,.75)]));
 const SD=Object.fromEntries(XK.map(k=>{const v=DATA.map(r=>r[k]),m=sum(v)/v.length;return [k,Math.sqrt(sum(v.map(x=>(x-m)**2))/(v.length-1))]}));
@@ -65,23 +66,37 @@ const val=(r,k)=>k=='ly'||k=='lr'?LC[r[k]][1]:k=='y'?int(r.y)+' desa':fmt(r[k])+
 
 /* ---------- map factory ---------- */
 const HASL=!!window.L,JB=[[-8.85,105.1],[-5.85,114.65]];
+/* centroid of the largest polygon ring of each region, for bubbles */
+const CEN={};GEO.features.forEach(f=>{const g=f.geometry,polys=g.type=='Polygon'?[g.coordinates]:g.coordinates;let best=null,ba=0;
+ polys.forEach(p=>{const r=p[0];let A=0,cx=0,cy=0;for(let i=0,j=r.length-1;i<r.length;j=i++){const c=r[j][0]*r[i][1]-r[i][0]*r[j][1];A+=c;cx+=(r[j][0]+r[i][0])*c;cy+=(r[j][1]+r[i][1])*c}
+  if(Math.abs(A)>ba){ba=Math.abs(A);best=[cy/(3*A),cx/(3*A)]}});CEN[f.properties.i]=best});
+const bubR=y=>3+Math.sqrt(y)*1.7;
 function makeMap(el,opt={}){
  if(!HASL){$(el).innerHTML='<p class="sm mut" style="padding:16px">Peta tidak dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.</p>';return null}
  const m=L.map(el,{scrollWheelZoom:false,zoomSnap:.25,attributionControl:!opt.mini}).setView([-7.35,110.3],opt.z||7);
  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{maxZoom:12,attribution:'© OpenStreetMap, © CARTO'}).addTo(m);
- const st={k:opt.k||'pct',sel:null,filter:''};
+ const st={k:opt.k||'pct',sel:null,filter:'',lisa:'',mode:'choro'};
+ const fillOf=r=>(st.k=='ly'||st.k=='lr')?LC[r[st.k]][0]:color(st.k,r[st.k]);
+ const keep=r=>(!st.filter||r.prov==st.filter)&&(!st.lisa||r[st.lisa.slice(0,2)]==st.lisa.slice(3));
+ const tip=r=>`<b>${esc(r.nama)}</b> <span style="color:#5A6B7B">${esc(r.prov)}</span><br>${int(r.y)} dari ${int(r.n)} desa melaporkan (${fmt(r.pct)}%)${!['pct','y'].includes(st.k)?'<br>'+esc((LAYERS.find(l=>l[0]==st.k)||[])[1]||'')+': <b>'+val(r,st.k)+'</b>':''}<br>Urutan ${r.rk} dari 113 · LISA: ${r.ly=='NS'?'tidak signifikan':r.ly}`;
  const lay=L.geoJSON(GEO,{style:f=>style(f),onEachFeature:(f,l)=>{const r=DATA[f.properties.i];
-  l.bindTooltip(()=>`<b>${esc(r.nama)}</b><br>${esc(r.prov)}<br>${val(r,st.k)}${st.k!='pct'?'<br>'+fmt(r.pct)+'% desa melaporkan':''}`,{sticky:true});
+  l.bindTooltip(()=>tip(r),{sticky:true});
   l.on({mouseover:()=>{l.setStyle({weight:2.5,color:'#17324D'});opt.hover&&opt.hover(r)},mouseout:()=>lay.resetStyle(l),click:()=>opt.click&&opt.click(r)});
   l.feature._r=r}}).addTo(m);
- function style(f){const r=DATA[f.properties.i],out=st.filter&&r.prov!=st.filter;
-  const fill=(st.k=='ly'||st.k=='lr')?LC[r[st.k]][0]:color(st.k,r[st.k]);
-  return {fillColor:fill,fillOpacity:out?.15:.88,color:r.nama==st.sel?'#F2B134':'#fff',weight:r.nama==st.sel?3:.7,opacity:out?.3:1}}
+ const bub=L.layerGroup();
+ DATA.slice().sort((a,b)=>b.y-a.y).forEach(r=>{const c=L.circleMarker(CEN[r.i]||[r.lat,r.lon],{radius:bubR(r.y)});c._r=r;c.bindTooltip(()=>tip(r));c.on({mouseover:()=>opt.hover&&opt.hover(r),click:()=>opt.click&&opt.click(r)});bub.addLayer(c)});
+ function style(f){const r=DATA[f.properties.i],out=!keep(r),sel=r.nama==st.sel;
+  if(st.mode=='bubble')return {fillColor:'#EEF2F4',fillOpacity:out?.3:.9,color:sel?'#F2B134':'#C9D4DA',weight:sel?3:.7,opacity:1};
+  return {fillColor:fillOf(r),fillOpacity:out?.12:.88,color:sel?'#F2B134':'#fff',weight:sel?3:.7,opacity:out?.3:1}}
+ function bstyle(){bub.eachLayer(c=>{const r=c._r,out=!keep(r);c.setStyle({fillColor:fillOf(r),fillOpacity:out?.08:.85,color:r.nama==st.sel?'#F2B134':out?'#d9e1e5':'#17324D',weight:r.nama==st.sel?3:1,opacity:out?.4:.9})})}
+ function redraw(){lay.setStyle(style);if(st.mode=='bubble'){bstyle();if(!m.hasLayer(bub))bub.addTo(m)}else if(m.hasLayer(bub))m.removeLayer(bub)}
+ function fitKeep(){const ls=lay.getLayers().filter(l=>keep(l.feature._r));if(!st.filter&&!st.lisa||!ls.length)m.fitBounds(JB);else m.fitBounds(L.featureGroup(ls).getBounds(),{padding:[20,20],maxZoom:9})}
  m.fitBounds(JB);
  setTimeout(()=>{m.invalidateSize();m.fitBounds(JB)},80);
- return {m,lay,st,set(k){st.k=k;lay.setStyle(style)},filter(p){st.filter=p;lay.setStyle(style);const ls=lay.getLayers().filter(l=>!p||l.feature._r.prov==p);if(!p)m.fitBounds(JB);else if(ls.length)m.fitBounds(L.featureGroup(ls).getBounds(),{padding:[10,10]})},
-  focus(n,zoom=true){st.sel=n;lay.setStyle(style);const l=lay.getLayers().find(l=>l.feature._r.nama==n);if(l){zoom&&m.fitBounds(l.getBounds(),{maxZoom:9,padding:[40,40]});l.bringToFront()}},
-  fix(){m.invalidateSize();if(!st.filter&&!(st.sel&&opt.k!==undefined&&!opt.mini))m.fitBounds(JB)}};
+ return {m,lay,st,set(k){st.k=k;redraw()},mode(md){st.mode=md;redraw()},filter(p){st.filter=p;redraw();fitKeep()},lisa(v){st.lisa=v;redraw();fitKeep()},
+  focus(n,zoom=true){st.sel=n;redraw();const l=lay.getLayers().find(l=>l.feature._r.nama==n);if(l){zoom&&m.fitBounds(l.getBounds(),{maxZoom:9,padding:[40,40]});l.bringToFront()}},
+  reset(){Object.assign(st,{sel:null,filter:'',lisa:'',mode:'choro',k:opt.k||'pct'});redraw();m.fitBounds(JB)},
+  fix(){m.invalidateSize();if(!st.filter&&!st.lisa&&!(st.sel&&!opt.mini))m.fitBounds(JB)}};
 }
 
 /* ---------- selects ---------- */
@@ -105,7 +120,7 @@ function narrative(r){
 const strip=s=>s.replace(/<[^>]+>/g,'');
 
 /* ---------- OVERVIEW ---------- */
-$('kpis').innerHTML=[["pin","113","Kabupaten/kota"],["layers","5","Provinsi"],["cal","Podes 2025","Sumber data BPS"],["drop",fmt(AVG)+"%",`${int(Y)} dari ${int(N)} desa melaporkan pencemaran air`]].map(k=>`<div class="kpi"><div class="ic">${icon(k[0],22)}</div><div><b>${k[1]}</b><span>${k[2]}</span></div></div>`).join('');
+$('kpis').innerHTML=[["pin","113","Kabupaten/kota"],["layers","5","Provinsi"],["drop","1 dari "+Math.round(N/Y),`desa melaporkan pencemaran air (${int(Y)} dari ${int(N)} desa, ${fmt(AVG)}%)`],["cal","2025","Tahun data Podes, BPS"]].map(k=>`<div class="kpi"><div class="ic">${icon(k[0],22)}</div><div><b>${k[1]}</b><span>${k[2]}</span></div></div>`).join('');
 const minR=byPct[112],maxR=byPct[0];
 $('finds').innerHTML=[[`Pelaporan pencemaran air sangat bervariasi antarwilayah`,`dari ${fmt(minR.pct)}% (${minR.nama}) sampai ${fmt(maxR.pct)}% (${maxR.nama}) desa, dengan rata-rata ${fmt(AVG)}%.`],
 [`Dua karakteristik berkaitan dengan laju pelaporan yang lebih tinggi di seluruh 113 wilayah`,`yaitu peningkatan pembakaran/pembuangan sampah ilegal (X7) dan desa berbasis industri (X1), menurut GWCOMPR.`],
@@ -149,10 +164,23 @@ function pLegend(){const k=$('layer').value,l=LAYERS.find(x=>x[0]==k);$('lt').te
 function pHover(r){const k=$('layer').value;$('phov').innerHTML=`<h4 style="font-size:16px">${esc(r.nama)}</h4><p class="sm mut" style="margin:2px 0 10px">${esc(r.prov)}</p>
  <table><tbody><tr><td class="mut">Lapisan terpilih</td><td><b>${val(r,k)}</b></td></tr><tr><td class="mut">Desa melaporkan</td><td>${int(r.y)} dari ${int(r.n)} (${fmt(r.pct)}%)</td></tr><tr><td class="mut">Urutan persentase</td><td>${r.rk} dari 113</td></tr><tr><td class="mut">LISA respons</td><td>${LC[r.ly][1]}</td></tr></tbody></table>
  <a class="btn" style="width:100%;margin-top:12px" href="#wilayah-${r.slug}">Buka profil wilayah</a>`}
-$('layer').addEventListener('change',()=>{pmap&&pmap.set($('layer').value);pLegend()});
-$('pprov').addEventListener('change',()=>pmap&&pmap.filter($('pprov').value));
+const PMD={choro:'Warna wilayah menunjukkan nilai lapisan yang dipilih.',bubble:'Ukuran lingkaran = jumlah desa yang melaporkan pencemaran air. Warna = lapisan yang dipilih.'};
+let mleg=null;
+function bubLeg(){return `<div class="bl">${[10,50,100].map(v=>`<span><i style="width:${2*bubR(v)}px;height:${2*bubR(v)}px"></i>${v}</span>`).join('')}<span class="sm mut" style="align-self:center">desa</span></div>`}
+function mapLeg(){if(!pmap)return;const k=$('layer').value,md=pmap.st.mode;const html=`<b>${esc(LAYERS.find(x=>x[0]==k)[1])}</b>${legendHTML(k)}${md=='bubble'?'<b style="margin-top:8px">Ukuran: desa melaporkan</b>'+bubLeg():''}`;
+ if(!mleg){mleg=L.control({position:'bottomright'});mleg.onAdd=()=>{const d=L.DomUtil.create('div','mleg');L.DomEvent.disableClickPropagation(d);return d};mleg.addTo(pmap.m)}
+ mleg.getContainer().innerHTML=html}
+function pCount(){const p=$('pprov').value,l=$('plisa').value;const n=DATA.filter(r=>(!p||r.prov==p)&&(!l||r[l.slice(0,2)]==l.slice(3))).length;
+ $('pcount').innerHTML=(p||l)?`Menampilkan <b>${n}</b> dari 113 wilayah. Wilayah lain dibuat pudar.`:''}
+function pAll(){pLegend();if(pmap&&pmap.st.mode=='bubble')$('pleg').insertAdjacentHTML('afterbegin','<b class="sm">Ukuran lingkaran: desa melaporkan</b>'+bubLeg()+'<b class="sm" style="display:block;margin-top:10px">Warna</b>');mapLeg();pCount();$('pmdesc').textContent=PMD[pmap?pmap.st.mode:'choro']}
+$('layer').addEventListener('change',()=>{pmap&&pmap.set($('layer').value);pAll()});
+$('pprov').addEventListener('change',()=>{pmap&&pmap.filter($('pprov').value);pAll()});
+$('plisa').addEventListener('change',()=>{pmap&&pmap.lisa($('plisa').value);pAll()});
 $('pq').addEventListener('change',()=>{const r=BYN[$('pq').value]||sMatch($('pq').value)[0];if(r){pmap&&pmap.focus(r.nama);pHover(r)}});
-pLegend();
+document.querySelectorAll('[data-pm]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-pm]').forEach(x=>x.setAttribute('aria-pressed',x==b));pmap&&pmap.mode(b.dataset.pm);pAll()}));
+$('preset').addEventListener('click',()=>{$('layer').value='pct';$('pprov').value='';$('plisa').value='';$('pq').value='';document.querySelectorAll('[data-pm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pm=='choro'));if(pmap){pmap.reset();pmap.set('pct')}
+ $('phov').innerHTML='<h4 style="font-size:15px">Detail wilayah</h4><p class="sm mut">Arahkan kursor atau klik salah satu wilayah di peta.</p>';pAll()});
+$('pmdesc').textContent=PMD.choro;pLegend();
 
 /* ---------- PROFIL ---------- */
 function profile(n){const r=BYN[n];if(!r)return;CUR=n;
@@ -195,13 +223,7 @@ $('pdf').addEventListener('click',async()=>{const r=BYN[CUR];$('pdfm').textConte
 });
 
 /* ---------- BANDINGKAN ---------- */
-function compare(){const a=BYN[$('ca').value],b=BYN[$('cb').value];CMP=[a.nama,b.nama];
- $('cla').textContent=a.nama;$('clb').textContent=b.nama;
- $('ck').innerHTML=[[a,'var(--teal)'],[b,'#7FB8D6']].map(([r,c])=>`<div class="card" style="border-top:4px solid ${c}"><h3 style="font-size:19px">${esc(r.nama)}</h3><p class="sm mut" style="margin:2px 0 12px">${esc(r.prov)}</p><div class="g2" style="gap:10px">${[["Desa melaporkan",int(r.y)],["Jumlah desa",int(r.n)],["Persentase",fmt(r.pct)+"%"],["LISA respons",r.ly=='NS'?'Tidak signifikan':r.ly]].map(k=>`<div style="background:var(--bg);border-radius:10px;padding:10px 12px"><span class="sm mut">${k[0]}</span><b style="display:block;font-size:20px">${k[1]}</b></div>`).join('')}</div><a class="btn ghost" style="margin-top:12px;width:100%" href="#wilayah-${r.slug}">Profil ${esc(r.nama)}</a></div>`).join('');
- const mx=Math.max(a.pct,b.pct,AVG,PAVG[a.prov],PAVG[b.prov])*1.1;
- const rows=[[a.nama,a.pct,'var(--teal)'],[b.nama,b.pct,'#7FB8D6'],...[...new Set([a.prov,b.prov])].map(p=>['Rata-rata '+p,PAVG[p],'#C9D8E0']),['Rata-rata wilayah studi',AVG,'#C9D8E0']];
- $('cpct').innerHTML=rows.map(x=>`<div class="bar"><span>${esc(x[0])}</span><i style="width:${x[1]/mx*100}%;background:${x[2]}"></i><b>${fmt(x[1])}%</b></div>`).join('');
- $('cx').innerHTML=`<div class="cbar sm mut"><span>Variabel</span><span>${esc(a.nama)}</span><span>${esc(b.nama)}</span></div>`+XK.map(k=>{const m=Math.max(...DATA.map(x=>x[k]))||1;return `<div class="cbar"><span><b>${k}</b> ${esc(XN(k))}</span>${[[a,'ca'],[b,'cb']].map(([r,c])=>`<span><span class="t"><i class="${c}" style="width:${r[k]/m*100}%"></i></span><small>${fmt(r[k])}%</small></span>`).join('')}</div>`}).join('');
+function cmpText(a,b){
  const s=[];
  if(a.nama==b.nama)s.push('Kedua pilihan adalah wilayah yang sama. Pilih wilayah lain untuk dibandingkan.');
  else{const hi=a.pct>=b.pct?a:b,lo=hi==a?b:a;
@@ -212,6 +234,15 @@ function compare(){const a=BYN[$('ca').value],b=BYN[$('cb').value];CMP=[a.nama,b
   if(dif.length)s.push(`Perbedaan terbesar pada variabel yang signifikan di model: ${dif.map(([k,d])=>`${XN(k).toLowerCase()} (${d>0?esc(a.nama):esc(b.nama)} lebih tinggi ${fmt(Math.abs(d))} poin)`).join('; ')}.`);
   s.push(`LISA laju desa tercemar: ${esc(a.nama)} ${LC[a.ly][1].toLowerCase()}, ${esc(b.nama)} ${LC[b.ly][1].toLowerCase()}.`);
   s.push('<span class="sm mut">Perbedaan pelaporan tidak otomatis berarti perbedaan kualitas air yang sebenarnya.</span>');}
+ return s;}
+function compare(){const a=BYN[$('ca').value],b=BYN[$('cb').value];CMP=[a.nama,b.nama];
+ $('cla').textContent=a.nama;$('clb').textContent=b.nama;
+ $('ck').innerHTML=[[a,'var(--teal)'],[b,'#7FB8D6']].map(([r,c])=>`<div class="card" style="border-top:4px solid ${c}"><h3 style="font-size:19px">${esc(r.nama)}</h3><p class="sm mut" style="margin:2px 0 12px">${esc(r.prov)}</p><div class="g2" style="gap:10px">${[["Desa melaporkan",int(r.y)],["Jumlah desa",int(r.n)],["Persentase",fmt(r.pct)+"%"],["LISA respons",r.ly=='NS'?'Tidak signifikan':r.ly]].map(k=>`<div style="background:var(--bg);border-radius:10px;padding:10px 12px"><span class="sm mut">${k[0]}</span><b style="display:block;font-size:20px">${k[1]}</b></div>`).join('')}</div><a class="btn ghost" style="margin-top:12px;width:100%" href="#wilayah-${r.slug}">Profil ${esc(r.nama)}</a></div>`).join('');
+ const mx=Math.max(a.pct,b.pct,AVG,PAVG[a.prov],PAVG[b.prov])*1.1;
+ const rows=[[a.nama,a.pct,'var(--teal)'],[b.nama,b.pct,'#7FB8D6'],...[...new Set([a.prov,b.prov])].map(p=>['Rata-rata '+p,PAVG[p],'#C9D8E0']),['Rata-rata wilayah studi',AVG,'#C9D8E0']];
+ $('cpct').innerHTML=rows.map(x=>`<div class="bar"><span>${esc(x[0])}</span><i style="width:${x[1]/mx*100}%;background:${x[2]}"></i><b>${fmt(x[1])}%</b></div>`).join('');
+ $('cx').innerHTML=`<div class="cbar sm mut"><span>Variabel</span><span>${esc(a.nama)}</span><span>${esc(b.nama)}</span></div>`+XK.map(k=>{const m=Math.max(...DATA.map(x=>x[k]))||1;return `<div class="cbar"><span><b>${k}</b> ${esc(XN(k))}</span>${[[a,'ca'],[b,'cb']].map(([r,c])=>`<span><span class="t"><i class="${c}" style="width:${r[k]/m*100}%"></i></span><small>${fmt(r[k])}%</small></span>`).join('')}</div>`}).join('');
+ const s=cmpText(a,b);
  $('csum').innerHTML=s.map(x=>`<p style="margin:0 0 10px">${x}</p>`).join('');
 }
 $('ca').addEventListener('change',compare);$('cb').addEventListener('change',compare);
@@ -230,24 +261,28 @@ function fcard(k){const [v,s]=IRR[k],p=Math.round(Math.abs(v-1)*1000)/10,dir=v>1
  <p class="simp">${simp}</p><p class="tech">${tech}</p>${extra}
  <details class="tech"><summary class="sm">Definisi dan satuan</summary><dl><dt>Definisi</dt><dd>${esc(XV[k][2])}</dd><dt>Satuan</dt><dd>% desa/kelurahan, distandardisasi di model</dd><dt>Kolom asli</dt><dd>${XV[k][1]}</dd><dt>Sumber</dt><dd>Podes 2025, ${XV[k][3]}</dd></dl></details></div>`}
 $('fgrid').innerHTML=ORDER.map(fcard).join('');
-const HOW={s:`<b>Cara membaca:</b> angka besar adalah median IRR. Di atas 1 berarti berkaitan dengan laju pelaporan yang lebih tinggi, di bawah 1 berarti lebih rendah. Ini keterkaitan, bukan sebab-akibat.`,t:`<b>Cara membaca:</b> IRR = exp(β) dari GWCOMPR untuk X yang distandardisasi. IRR di atas 1 berarti berkaitan dengan laju harapan yang lebih tinggi, di bawah 1 lebih rendah, dengan variabel lain dalam model tetap. Nilai yang ditampilkan adalah median dari 113 estimasi lokal. Karena q = 112, estimasi lokal cenderung mirip satu sama lain.`};
+const HOW={s:`<b>Cara membaca IRR</b><ul style="margin:6px 0 6px;padding-left:18px"><li><b>IRR lebih dari 1:</b> kenaikan variabel berkaitan dengan laju harapan desa yang melaporkan pencemaran air yang lebih tinggi.</li><li><b>IRR kurang dari 1:</b> kenaikan variabel berkaitan dengan laju harapan yang lebih rendah.</li><li><b>IRR sama dengan 1:</b> tidak ada perubahan laju harapan.</li></ul><span class="sm">Berlaku untuk kenaikan satu simpangan baku variabel, dengan variabel lain dianggap tetap. Angka yang ditampilkan adalah median IRR lokal dari 113 wilayah, jadi tidak selalu menggambarkan setiap kabupaten/kota. Ini keterkaitan statistik, bukan sebab-akibat.</span>`,t:`<b>Cara membaca (teknis):</b> IRR = exp(β) dari GWCOMPR dengan offset log(N). Semua X distandardisasi (rata-rata 0, simpangan baku 1), jadi IRR adalah rasio laju harapan untuk kenaikan 1 SD X, dengan X lain tetap. Nilai yang ditampilkan adalah median dari 113 estimasi lokal; jumlah wilayah signifikan memakai α = 5% tanpa koreksi pengujian berganda. Karena bandwidth q = 112 (lingkungan spasial luas), estimasi lokal cenderung mirip dan perlu ditafsirkan hati-hati. Keterkaitan, bukan efek kausal.`};
 $('howread').innerHTML=HOW.s;
 document.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-x]').forEach(x=>x.setAttribute('aria-pressed',x==b));$('fgrid').classList.toggle('mode-t',b.dataset.x=='t');$('howread').innerHTML=HOW[b.dataset.x]}));
 
-/* top 10 */
-function top10(k){const rs=[...DATA].sort((a,b)=>b[k]-a[k]||b.pct-a.pct).slice(0,10),mx=rs[0][k];
- $('top10').innerHTML=rs.map(r=>`<div class="bar" style="grid-template-columns:minmax(90px,150px) minmax(0,1fr) 62px;cursor:pointer" data-go="${r.slug}"><span>${esc(r.nama)}</span><i style="width:${r[k]/mx*100}%;background:${k=='pct'?'var(--teal)':'var(--ocean)'}"></i><b>${k=='pct'?fmt(r.pct)+'%':int(r.y)}</b></div>`).join('');
- $('top10n').textContent=k=='pct'?'Persentase desa/kelurahan yang melaporkan pencemaran air.':'Jumlah absolut desa/kelurahan yang melaporkan pencemaran air. Dipengaruhi banyaknya desa di wilayah itu.'}
+/* top / bottom 10 */
+let TK='pct',TO='top';
+function top10(){const k=TK,rs=[...DATA].sort((a,b)=>TO=='top'?(b[k]-a[k]||b.pct-a.pct):(a[k]-b[k]||a.pct-b.pct)).slice(0,10),mx=Math.max(...DATA.map(r=>r[k]));
+ $('t10t').textContent=`10 wilayah ${TO=='top'?'tertinggi':'terendah'} menurut ${k=='pct'?'persentase':'jumlah desa'} pelaporan`;
+ $('top10').innerHTML=rs.map(r=>`<div class="bar" style="grid-template-columns:minmax(90px,150px) minmax(0,1fr) 62px;cursor:pointer" data-go="${r.slug}" title="${esc(r.nama)}: ${int(r.y)} dari ${int(r.n)} desa (${fmt(r.pct)}%)"><span>${esc(r.nama)}</span><i style="width:${Math.max(.5,r[k]/mx*100)}%;background:${k=='pct'?'var(--teal)':'var(--ocean)'}"></i><b>${k=='pct'?fmt(r.pct)+'%':int(r.y)}</b></div>`).join('');
+ $('top10n').textContent=(k=='pct'?'Persentase desa/kelurahan yang melaporkan pencemaran air.':'Jumlah absolut desa/kelurahan yang melaporkan pencemaran air. Wilayah dengan banyak desa cenderung punya angka lebih besar.')+' Berdasarkan laporan Podes 2025, bukan ukuran kualitas air.'+(TO=='bot'?' Angka rendah belum tentu berarti air lebih bersih.':'')}
 $('top10').addEventListener('click',e=>{const d=e.target.closest('[data-go]');if(d)location.hash='wilayah-'+d.dataset.go});
-document.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x==b));top10(b.dataset.r)}));top10('pct');
+document.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x==b));TK=b.dataset.r;top10()}));
+document.querySelectorAll('[data-o]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-o]').forEach(x=>x.setAttribute('aria-pressed',x==b));TO=b.dataset.o;top10()}));top10();
 
 /* table */
 $('tp').insertAdjacentHTML('beforeend',PROVL.map(p=>`<option>${esc(p)}</option>`).join(''));
-let sk='rk',sd=1,pg=0;const PS=15;
+let sk='rr',sd=1,pg=0,RB='pct';const PS=15;
+document.querySelectorAll('[data-rb]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-rb]').forEach(x=>x.setAttribute('aria-pressed',x==b));RB=b.dataset.rb;DATA.forEach(r=>r.rr=RB=='pct'?r.rk:r.rkY);sk='rr';sd=1;pg=0;tbl()}));
 function tbl(){const t=$('tq').value.toLowerCase(),p=$('tp').value;
  const rs=DATA.filter(r=>r.nama.toLowerCase().includes(t)&&(!p||r.prov==p)).sort((a,b)=>{const x=a[sk],y=b[sk];return (typeof x=='string'?x.localeCompare(y,'id'):x-y)*sd});
  const np=Math.max(1,Math.ceil(rs.length/PS));pg=Math.min(pg,np-1);
- $('tbl').tBodies[0].innerHTML=rs.slice(pg*PS,pg*PS+PS).map(r=>`<tr class="click" tabindex="0" data-go="${r.slug}"><td>${r.rk}</td><td><b>${esc(r.nama)}</b>${r.rk<=10?'<span class="tag" style="background:#FBE3DC;color:#8A2E1C">10 teratas</span>':r.rk>103?'<span class="tag" style="background:var(--green);color:#1F5B3E">10 terbawah</span>':''}<br><span class="sm mut">${esc(r.prov)}</span></td><td><b>${fmt(r.pct)}%</b></td><td>${int(r.y)}</td><td>${int(r.n)}</td><td>${r.ly=='NS'?'<span class="mut">-</span>':`<span class="pill" style="background:${LC[r.ly][0]};color:${r.ly=='HH'?'#fff':'#17324D'}">${r.ly}</span>`}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Tidak ada wilayah yang cocok.</td></tr>';
+ $('tbl').tBodies[0].innerHTML=rs.slice(pg*PS,pg*PS+PS).map(r=>`<tr class="click" tabindex="0" data-go="${r.slug}"><td>${r.rr}</td><td><b>${esc(r.nama)}</b>${r.rr<=10?'<span class="tag" style="background:#FBE3DC;color:#8A2E1C">10 teratas</span>':r.rr>103?'<span class="tag" style="background:var(--green);color:#1F5B3E">10 terbawah</span>':''}<br><span class="sm mut">${esc(r.prov)}</span></td><td><b>${fmt(r.pct)}%</b></td><td>${int(r.y)}</td><td>${int(r.n)}</td><td>${r.ly=='NS'?'<span class="mut">-</span>':`<span class="pill" style="background:${LC[r.ly][0]};color:${r.ly=='HH'?'#fff':'#17324D'}">${r.ly}</span>`}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Tidak ada wilayah yang cocok.</td></tr>';
  $('pgi').textContent=rs.length?`Menampilkan ${pg*PS+1} sampai ${Math.min(rs.length,pg*PS+PS)} dari ${rs.length} wilayah`:'';$('pgp').disabled=pg==0;$('pgn').disabled=pg>=np-1;
  document.querySelectorAll('#tbl th.s').forEach(th=>th.setAttribute('aria-sort',th.dataset.k==sk?(sd>0?'ascending':'descending'):'none'));}
 $('tbl').tHead.addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;sd=sk==k?-sd:(['pct','y','n'].includes(k)?-1:1);sk=k;pg=0;tbl()});
@@ -263,16 +298,27 @@ $('acviz').innerHTML=[[grid((i,j)=>j<3?0:1),'Positif','Nilai mirip berkumpul. Mo
 const lisaList=(m,k)=>{const rs=DATA.filter(r=>r[k]!='NS');return `<table><tbody>${rs.map(r=>`<tr class="click" data-go="${r.slug}"><td><span class="sw" style="background:${LC[r[k]][0]};margin-right:6px;vertical-align:-2px"></span><b>${r[k]}</b></td><td>${esc(r.nama)}</td><td class="mut">${esc(r.prov)}</td><td>${fmt(r.pct)}%</td></tr>`).join('')}</tbody></table>`};
 $('llY').innerHTML=lisaList(0,'ly');$('llR').innerHTML=lisaList(0,'lr');
 ['llY','llR'].forEach(id=>$(id).addEventListener('click',e=>{const tr=e.target.closest('tr[data-go]');if(tr)location.hash='wilayah-'+tr.dataset.go}));
-$('lkey').innerHTML=['HH','LL','HL','LH','NS'].map(c=>`<div><span class="sw" style="background:${LC[c][0]}"></span><span><b>${c=='NS'?'NS':c}</b> ${LC[c][1].replace(/ \(..\)/,'')}</span></div>`).join('');
+const LDESC={HH:"Wilayah ini punya nilai tinggi dan tetangganya (8 terdekat) rata-rata juga tinggi. Menandai kantong nilai tinggi yang mengelompok.",LL:"Wilayah ini rendah dan tetangganya juga rendah. Menandai kantong nilai rendah yang mengelompok.",HL:"Wilayah ini tinggi, tetapi tetangganya rendah. Wilayah ini menonjol dibanding sekitarnya (pencilan spasial).",LH:"Wilayah ini rendah, tetapi tetangganya tinggi. Wilayah ini lebih rendah dibanding sekitarnya (pencilan spasial).",NS:"Tidak ada pola lokal yang signifikan pada α = 5%. Ini bukan berarti nilainya nol atau rendah."};
+const LCnt=k=>Object.fromEntries(['HH','LL','HL','LH','NS'].map(c=>[c,DATA.filter(r=>r[k]==c).length]));
+const cY=LCnt('ly'),cR=LCnt('lr');
+const chips=c=>['HH','LL','HL','LH','NS'].map(x=>`<span class="pill" style="background:${c[x]?LC[x][0]:'#F3F6F8'};color:${c[x]?(x=='HH'||x=='LL'?'#fff':'#17324D'):'#7D8C97'}">${x} ${c[x]}</span>`).join('');
+$('lcY').innerHTML=chips(cY);$('lcR').innerHTML=chips(cR);
+$('lkey').innerHTML=['HH','LL','HL','LH','NS'].map(c=>`<button role="tab" aria-selected="false" data-lc="${c}"><span class="sw" style="background:${LC[c][0]}"></span>${c=='NS'?'Tidak signifikan':LC[c][1]}</button>`).join('');
+function lexp(c){$('lkey').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.lc==c));
+ const ls=k=>{const rs=DATA.filter(r=>r[k]==c);return c=='NS'?`${rs.length} wilayah`:rs.length?rs.map(r=>`<a href="#wilayah-${r.slug}">${esc(r.nama)}</a>`).join(', '):'tidak ada'};
+ $('lexp').innerHTML=`<b>${LC[c][1]}</b><p style="margin:4px 0 8px">${LDESC[c]}</p><div class="sm"><b>LISA respons:</b> ${ls('ly')}</div><div class="sm"><b>LISA residual baseline:</b> ${ls('lr')}</div>`}
+$('lkey').addEventListener('click',e=>{const b=e.target.closest('button');b&&lexp(b.dataset.lc)});lexp('HH');
 $('diag').innerHTML=[
 ["Overdispersi","Dispersi = 4,84","p = 3,5 × 10⁻¹²","Ada overdispersi","Menguji apakah ragam data lebih besar dari rata-ratanya. Hasilnya ya, sehingga regresi Poisson biasa kurang cocok. Uji kecocokan distribusi juga menolak Poisson (p < 0,0001) dan tidak menolak Negative Binomial (p = 0,117). Karena itu dicoba model count lain."],
-["Breusch-Pagan","BP = 29,275 (df = 10)","p = 0,0011","Heteroskedastisitas","Menguji apakah ragam residual model baseline konstan. Hasil signifikan menunjukkan heteroskedastisitas. Ini indikasi bahwa hubungan bisa berbeda antarwilayah sehingga model GW layak dicoba, tetapi bukan bukti langsung heterogenitas spasial."],
+["Breusch-Pagan","BP = 29,275 (df = 10)","p = 0,0011","Heteroskedastisitas","Uji Breusch-Pagan yang signifikan menunjukkan heteroskedastisitas, yaitu varians residual yang tidak konstan. Ini salah satu pertimbangan diagnostik untuk menilai kesesuaian model global. Pendekatan geographically weighted kemudian dipakai untuk mengeksplorasi kemungkinan variasi hubungan antarwilayah. Uji ini bukan bukti langsung heterogenitas spasial."],
 ["Moran's I","Respons: 0,0666 (p = 0,031)","Residual: -0,0074 (p = 0,486)","Respons signifikan, residual tidak","Laju desa tercemar punya autokorelasi spasial positif yang lemah. Residual model baseline tidak lagi mengelompok secara global, artinya pola spasial global sudah banyak terjelaskan oleh variabel X."],
 ["LISA","Respons: 7 dari 113 (6,2%)","Residual: 5 dari 113 (4,4%)","Dibaca terpisah","LISA mencari klaster di tiap wilayah. Pada residual, 5 wilayah (4,4%) signifikan, mendekati 5% yang bisa muncul secara kebetulan pada α = 5%. Dua hasil ini dibaca terpisah."]
 ].map(d=>`<div class="card"><h4>${d[0]}</h4><div class="v">${d[1]}</div><div class="sm"><b>${d[2]}</b></div><span class="dec n" style="margin-top:8px">${d[3]}</span><p class="mut">${d[4]}</p></div>`).join('');
 const AG=[["COM-Poisson",838.67],["Negative Binomial 2",842.55],["Negative Binomial 1",844.95],["Generalized Poisson",845.27],["Poisson-Lognormal",847.42],["Poisson-Inverse Gaussian",847.57],["Beta-Binomial",851.04],["Binomial",1178.68]],AW=[["GWCOMPR",836.79],["GWNBR",842.70],["GWNBRg",845.38],["GWPR",964.20],["GW Binomial",994.51]];
 const aLo=820,aHi=1180,ar=(r,win)=>`<div class="aicr" title="AICc ${fmt(r[1],2)}. Lebih kecil = kecocokan relatif lebih baik."><span>${r[0]}</span><i class="${win?'win':''}" style="width:${Math.max(2,(r[1]-aLo)/(aHi-aLo)*100)}%"></i><b>${fmt(r[1],2)}</b></div>`;
-$('aic').innerHTML=`<div class="ch" style="margin-bottom:0"><div class="ic">${icon('chart',20)}</div><div><h3>AICc semua model</h3><p>Sumbu dimulai dari 820 agar selisih terlihat</p></div></div><h4>Model global (baseline)</h4>${AG.map(r=>ar(r,0)).join('')}<h4>Model geographically weighted</h4>${AW.map(r=>ar(r,r[0]=='GWCOMPR')).join('')}<p class="src">Model global terbaik: COM-Poisson (838,67). Model terpilih: GWCOMPR (836,79).</p>`;
+$('aic').innerHTML=`<div class="ch" style="margin-bottom:0"><div class="ic">${icon('chart',20)}</div><div><h3>AICc semua model</h3><p>Lebih kecil = kecocokan relatif lebih baik</p></div></div><div class="warn sm" style="margin:8px 0 4px"><b>Sumbu terpotong.</b> Batang dimulai dari AICc 820, bukan 0, supaya selisih kecil terlihat. Akibatnya selisih tampak lebih besar dari aslinya; baca juga angka AICc dan ΔAICc di tabel.</div><h4>Model global (baseline)</h4>${AG.map(r=>ar(r,0)).join('')}<h4>Model geographically weighted</h4>${AW.map(r=>ar(r,r[0]=='GWCOMPR')).join('')}<div class="aicr sm mut" style="margin-top:4px"><span></span><span style="display:flex;justify-content:space-between"><span>820 ⫽</span><span>1.000</span><span>1.180</span></span><span></span></div>`;
+const BEST=836.79;
+$('mtbl').innerHTML=`<thead><tr><th title="Nama model yang diestimasi">Model</th><th title="Global: satu set koefisien untuk semua wilayah. GW: koefisien lokal per wilayah">Kategori</th><th title="Akaike Information Criterion terkoreksi. Lebih kecil berarti kecocokan relatif lebih baik di antara model yang dibandingkan">AICc</th><th title="Selisih AICc terhadap model terbaik (GWCOMPR). Selisih kecil berarti kualitas relatif mirip">ΔAICc</th><th>Keterangan</th></tr></thead><tbody>${[...AG.map(r=>[...r,'Global']),...AW.map(r=>[...r,'Geographically weighted'])].sort((x,y)=>x[1]-y[1]).map(r=>`<tr class="${r[0]=='GWCOMPR'?'win':''}"><td>${r[0]}</td><td>${r[2]}</td><td>${fmt(r[1],2)}</td><td>${fmt(r[1]-BEST,2)}</td><td>${r[0]=='GWCOMPR'?'Model terpilih':r[0]=='COM-Poisson'?'Baseline global terbaik':''}</td></tr>`).join('')}</tbody>`;
 let lmY=null,lmR=null;
 
 /* ---------- EDUKASI ---------- */
@@ -304,6 +350,55 @@ $('csv').addEventListener('click',()=>{const h=['kabupaten_kota','provinsi','des
  const csv=[h,...rows].map(a=>a.map(v=>/[",]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v).join(',')).join('\n');
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='tirtajawa_podes2025_113_wilayah.csv';document.body.appendChild(a);a.click();a.remove();$('csvm').textContent='File CSV dibuat. Jika tidak terunduh, buka website di browser biasa.'}catch(e){$('csvm').textContent='Unduhan diblokir di tampilan ini.'}});
 
+
+/* ---------- TANYA TIRTAJAWA (rule-based, data-driven) ---------- */
+const ALIAS=[];DATA.forEach(r=>{const l=r.nama.toLowerCase(),base=l.replace(/^(kab\.|kota) /,'');ALIAS.push([l,r,1]);if(l.startsWith('kab. '))ALIAS.push(['kabupaten '+base,r,1]);ALIAS.push([base,r,0])});
+ALIAS.sort((x,y)=>y[0].length-x[0].length);
+const KW={X1:/industri(?! ?sentra)|berbasis industri|x1\b/,X2:/tepi laut|pesisir|pantai|x2\b/,X3:/sentra|x3\b/,X4:/daur ulang|pengolahan sampah|x4\b/,X5:/pupuk|pestisida|x5\b/,X6:/hutan|deforestasi|x6\b/,X7:/sampah|bakar|x7\b/,X8:/pabrik|x8\b/,X9:/banjir|x9\b/,X10:/pohon|mangrove|x10\b/};
+function findRegions(q){let t=' '+q+' ';const found=[],amb=[];
+ for(const [al,r,full] of ALIAS){const re=new RegExp('(^|[^a-z])'+al.replace(/[.]/g,'\\.')+'(?=[^a-z]|$)');if(re.test(t)){
+  if(full){if(!found.includes(r)){r._p=(' '+q+' ').search(re);found.push(r)}t=t.replace(re,'$1 ')}else{const all=ALIAS.filter(x=>x[0]==al).map(x=>x[1]);if(all.length>1){if(!amb.some(g=>g[0]==al))amb.push([al,all]);t=t.replace(re,'$1 ')}else if(!found.includes(r)){r._p=(' '+q+' ').search(re);found.push(r);t=t.replace(re,'$1 ')}}}}
+ found.sort((x,y)=>x._p-y._p);return {found,amb}}
+const LINK=r=>`<a href="#wilayah-${r.slug}">${esc(r.nama)}</a>`;
+function factorAns(k){const [v,s]=IRR[k];return `<p><b>${k}: ${esc(XN(k))}</b>. ${esc(XV[k][2])} (Podes 2025, ${XV[k][3]}).</p><p>Median IRR lokal ${fmt(v,3)}, signifikan di ${s} dari 113 wilayah. ${s==0?'Tidak ditemukan keterkaitan yang signifikan di wilayah mana pun.':`Artinya, kenaikan 1 simpangan baku ${k} (sekitar ${fmt(SD[k])} poin persen) berkaitan dengan laju harapan desa yang melaporkan pencemaran air sekitar ${fmt(Math.abs(v-1)*100)}% ${v>1?'lebih tinggi':'lebih rendah'}, dengan variabel lain tetap.`} Ini keterkaitan, bukan sebab-akibat.</p>${k=='X5'?'<p class="sm">Arah X5 kemungkinan karena X5 menandai wilayah agraris yang lebih sedikit industri dan permukiman padat, bukan karena pupuk mencegah pencemaran.</p>':''}`}
+const DOC=[
+[/moran/,()=>`<p>Moran's I global untuk laju desa tercemar adalah <b>0,0666 (p = 0,031)</b>, dengan pembobot 8 tetangga terdekat. Nilainya positif dan signifikan tapi kecil: wilayah bertetangga cenderung mirip, tetapi pola pengelompokannya lemah. Pada residual model baseline, Moran's I = -0,0074 (p = 0,486), tidak signifikan.</p><p><a href="#spasial">Lihat analisis spasial</a></p>`],
+[/breusch|\bbp\b|heteros/,()=>`<p>Uji Breusch-Pagan pada model baseline: <b>BP = 29,275, df = 10, p = 0,0011</b>. Hasil ini menunjukkan heteroskedastisitas (varians residual tidak konstan). Ini salah satu pertimbangan diagnostik untuk menilai model global, bukan bukti langsung heterogenitas spasial. Model geographically weighted kemudian dipakai untuk mengeksplorasi kemungkinan variasi hubungan antarwilayah.</p>`],
+[/bandwidth|\bq ?= ?112|\bq\b/,()=>`<p>Bandwidth GWCOMPR adalah <b>q = 112</b> tetangga dari 113 wilayah (kernel adaptive bisquare). Artinya lingkungan spasial tiap estimasi lokal sangat luas. Variasi hubungan antarwilayah tetap bisa ada, tetapi cenderung halus, jadi koefisien lokal perlu ditafsirkan hati-hati.</p>`],
+[/aicc|model terbaik|model apa|gwcompr|pemilihan model/,()=>`<p>Model dipilih dengan AICc terkecil. Model terpilih adalah <b>GWCOMPR (AICc 836,79)</b>, sedikit lebih kecil dari model global terbaik COM-Poisson (838,67). Pseudo-R² GWCOMPR 0,794.</p><p><a href="#spasial">Lihat perbandingan semua model</a></p>`],
+[/overdispers|dispersi|poisson/,()=>`<p>Data menunjukkan overdispersi: <b>dispersi 4,84 (p = 3,5 × 10⁻¹²)</b>. Ragam lebih besar dari rata-rata, sehingga regresi Poisson biasa kurang cocok dan dicoba model count lain seperti Negative Binomial dan COM-Poisson.</p>`],
+[/aman|layak|minum|bersih|kualitas air/,()=>`<p>TirtaJawa tidak bisa menyatakan air di suatu wilayah aman atau tidak. Data Podes adalah <b>laporan aparat desa</b>, bukan uji kualitas air. Untuk memastikan, minta pemeriksaan ke Puskesmas atau laboratorium kesehatan daerah.</p><p><a href="#edukasi">Cek tanda air tidak aman dan cara mengolah air</a></p>`],
+[/lapor|pengaduan|mengadu/,()=>`<p>Dugaan pencemaran bisa dilaporkan ke SP4N-LAPOR! Kementerian Lingkungan Hidup (kemenlh.lapor.go.id), LAPOR! nasional (lapor.go.id), atau DLH kabupaten/kota. <a href="#lapor">Buat teks laporan</a>.</p>`],
+[/podes|sumber data|data dari mana/,()=>`<p>Data berasal dari BPS, Statistik Potensi Desa (Podes) 2025 untuk Jawa Barat, Jawa Tengah, Jawa Timur, Banten, dan DI Yogyakarta: 113 kabupaten/kota, ${int(N)} desa/kelurahan. DKI Jakarta tidak termasuk.</p><p><a href="#data">Lihat data & metode</a></p>`]];
+function answer(raw){const q=raw.toLowerCase().replace(/kabupaten /g,'kab. ').replace(/\bkab /g,'kab. ').trim();if(!q)return '';
+ const {found,amb}=findRegions(q),why=/kenapa|mengapa|apa penyebab|kok/.test(q);
+ const lc=(q.match(/\b(hh|ll|hl|lh)\b/)||[])[1]||(/high-high|tinggi-tinggi/.test(q)?'hh':/low-low|rendah-rendah/.test(q)?'ll':/high-low|tinggi-rendah/.test(q)?'hl':/low-high|rendah-tinggi/.test(q)?'lh':null);
+ if(amb.length&&!found.length)return `<p>Nama "${esc(amb[0][0])}" ada lebih dari satu: ${amb[0][1].map(LINK).join(' atau ')}. Tulis lengkap dengan "Kab." atau "Kota".</p>`;
+ if(lc){const c=lc.toUpperCase();return `<p><b>${LC[c][1]}</b>: ${LDESC[c]}</p><p class="sm">LISA respons: ${DATA.filter(r=>r.ly==c).map(LINK).join(', ')||'tidak ada'}.<br>LISA residual baseline: ${DATA.filter(r=>r.lr==c).map(LINK).join(', ')||'tidak ada'}.</p>`}
+ if(/\birr\b/.test(q)&&!found.length){const xk=Object.keys(KW).find(k=>KW[k].test(q));if(xk)return factorAns(xk);const m=q.match(/(\d+[.,]\d+)/);
+  if(m){const v=parseFloat(m[1].replace(',','.'));const known=Object.entries(IRR).find(([k,x])=>Math.abs(x[0]-v)<.0006);
+   return `<p>IRR ${fmt(v,3)} berarti kenaikan 1 simpangan baku variabel berkaitan dengan laju harapan desa yang melaporkan pencemaran air sekitar <b>${fmt(Math.abs(v-1)*100)}% ${v>1?'lebih tinggi':v<1?'lebih rendah':'tanpa perubahan'}</b>, dengan variabel lain tetap. Ini keterkaitan, bukan sebab-akibat.</p>${known?`<p class="sm">Nilai ini sama dengan median IRR lokal <b>${known[0]} (${esc(XN(known[0]))})</b>, signifikan di ${known[1][1]} dari 113 wilayah.</p>`:''}`}
+  return HOW.s}
+ if(found.length>=2){const [a,b]=found;return `<p class="sm mut">Membandingkan ${LINK(a)} dan ${LINK(b)}:</p>${cmpText(a,b).map(x=>`<p>${x}</p>`).join('')}<p><a href="#bandingkan" data-cmp="${esc(a.nama)}|${esc(b.nama)}">Buka perbandingan lengkap</a></p>`}
+ if(found.length==1){const r=found[0],xk=Object.keys(KW).find(k=>KW[k].test(q));
+  let s=narrative(r).map(p=>`<p>${p}</p>`).join('');
+  if(xk)s=`<p>${esc(XN(xk))} di ${esc(r.nama)}: <b>${fmt(r[xk])}% desa</b> (median 113 wilayah ${fmt(MED[xk])}%).</p>`+factorAns(xk)+`<p><a href="#wilayah-${r.slug}">Profil ${esc(r.nama)}</a></p>`;
+  else if(/aman|layak|minum|bersih/.test(q))s=`<p>Di ${esc(r.nama)}, ${int(r.y)} dari ${int(r.n)} desa/kelurahan (${fmt(r.pct)}%) melaporkan pencemaran air pada Podes 2025.</p>`+DOC.find(d=>d[0].test('aman'))[1]()+`<p><a href="#wilayah-${r.slug}">Profil ${esc(r.nama)}</a></p>`;
+  else{if(why)s=`<p class="sm mut">Data tidak bisa menunjukkan penyebab pasti. Yang bisa dilihat adalah karakteristik wilayah yang menyertai dan keterkaitan dari model.</p>`+s;s+=`<p><a href="#wilayah-${r.slug}">Buka profil lengkap ${esc(r.nama)}</a></p>`}
+  return s}
+ const xk=Object.keys(KW).find(k=>KW[k].test(q));if(xk)return factorAns(xk);
+ for(const [re,f] of DOC)if(re.test(q))return f();
+ if(/lisa|klaster|cluster/.test(q))return `<p>LISA mencari pola lokal. Kategori: HH (tinggi dikelilingi tinggi), LL (rendah dikelilingi rendah), HL (tinggi dikelilingi rendah), LH (rendah dikelilingi tinggi), dan tidak signifikan. LISA respons: 7 dari 113 wilayah signifikan; LISA residual baseline: 5 dari 113.</p><p><a href="#spasial">Lihat peta LISA</a></p>`;
+ if(/tertinggi|paling tinggi|terbanyak/.test(q)){const r=byPct[0],ry=[...DATA].sort((a,b)=>b.y-a.y)[0];return `<p>Persentase tertinggi: ${LINK(r)} (${fmt(r.pct)}%). Jumlah desa melaporkan terbanyak: ${LINK(ry)} (${int(ry.y)} desa). Ini berdasarkan laporan Podes, bukan ukuran kualitas air.</p>`}
+ if(/terendah|paling rendah/.test(q)){const rs=DATA.filter(r=>r.y==0);return `<p>${rs.length} wilayah tidak punya desa yang melaporkan pencemaran air: ${rs.map(LINK).join(', ')}. Ini belum tentu berarti airnya lebih bersih.</p>`}
+ return `<p>Maaf, pertanyaan ini belum bisa dijawab dari data TirtaJawa. Coba tanyakan nama kabupaten/kota, perbandingan dua wilayah, arti kategori LISA (HH, LL, HL, LH), arti nilai IRR, atau istilah seperti Moran's I, Breusch-Pagan, bandwidth, dan AICc.</p>`}
+const ASKX=['Kenapa Kota Pekalongan tinggi?','Bandingkan Kota Semarang dan Kota Surakarta','Apa arti klaster High-High?','Apa arti IRR 1,293?','Apa itu Breusch-Pagan?','Apakah air di Kab. Bekasi aman?'];
+$('askx').innerHTML=ASKX.map(x=>`<button type="button">${esc(x)}</button>`).join('');
+function ask(t){$('askq').value=t;$('aska').innerHTML=`<div class="q">${esc(t)}</div>`+answer(t)}
+$('askf').addEventListener('submit',e=>{e.preventDefault();$('askq').value.trim()&&ask($('askq').value.trim())});
+$('askx').addEventListener('click',e=>{const b=e.target.closest('button');b&&ask(b.textContent)});
+$('aska').addEventListener('click',e=>{const l=e.target.closest('[data-cmp]');if(l)CMP=l.dataset.cmp.split('|')});
+
 /* ---------- router ---------- */
 const VIEWS=['overview','peta','wilayah','bandingkan','insight','spasial','edukasi','data','tentang'];
 function route(){let h=location.hash.slice(1)||'overview',v=h,sub=null;
@@ -314,7 +409,7 @@ function route(){let h=location.hash.slice(1)||'overview',v=h,sub=null;
  document.querySelectorAll('#nav a').forEach(a=>a.dataset.v==v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  $('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false');
  if(v=='overview'){if(!omap)omap=makeMap('omap',{mini:1,click:r=>ovProfile(r.nama),hover:null});else omap.fix();ovProfile(CUR);ovCompare()}
- if(v=='peta'){if(!pmap){pmap=makeMap('pmap',{k:$('layer').value,hover:pHover,click:r=>{pmap.focus(r.nama);pHover(r)}})}else pmap.fix()}
+ if(v=='peta'){if(!pmap){pmap=makeMap('pmap',{hover:pHover,click:r=>{pmap.focus(r.nama);pHover(r)}});if(pmap){pmap.set($('layer').value);pAll()}}else pmap.fix()}
  if(v=='wilayah')profile(sub?sub.nama:CUR);
  if(v=='bandingkan'){$('ca').innerHTML=opts(CMP[0]);$('cb').innerHTML=opts(CMP[1]);compare()}
  if(v=='spasial'){if(!lmY){lmY=makeMap('lmapY',{k:'ly',click:r=>location.hash='wilayah-'+r.slug});lmR=makeMap('lmapR',{k:'lr',click:r=>location.hash='wilayah-'+r.slug})}else{lmY&&lmY.fix();lmR&&lmR.fix()}}
