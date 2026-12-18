@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TirtaJawa: Cek Air di Daerahmu</title>
+<meta name="claude:search" content="Website layanan publik tentang pencemaran air desa di 113 kabupaten/kota Pulau Jawa berdasarkan Podes 2025. Warga bisa mengecek status daerahnya, memeriksa tanda air rumah tidak aman lewat daftar cek, membaca cara mengolah air, dan menyusun teks laporan pencemaran. Ada peta risiko, tabel prioritas untuk pemerintah daerah, dan ringkasan hasil penelitian model GWCOMPR.">
+<meta name="description" content="Cek status pencemaran air desa di kabupaten/kotamu, kenali tanda air tidak aman, cara mengolah air, dan cara melapor pencemaran. Berdasarkan data Podes 2025 dan penelitian BINUS.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:light;--bg:#f4f8fa;--ink:#0d2233;--mut:#516474;--line:#d9e4ea;--deep:#06486b;--sea:#0b7fa3;--foam:#e4f3f8;--ok:#1f8a5b;--mid:#d39b12;--hi:#e0632a;--vhi:#b3261e;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+a{color:var(--sea)}h1,h2,h3{line-height:1.1;margin:0}
+.w{max-width:1200px;margin:0 auto;padding:0 20px}
+section{padding:72px 0}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:12px}
+.lead{color:var(--mut);max-width:720px;font-size:17px;margin:0 0 28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--deep);color:#fff;font:700 15px inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+.btn.lt{background:#fff;color:var(--deep)}.btn.ol{background:transparent;border:2px solid currentColor;color:var(--deep)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+input,select,textarea{font:16px inherit;font-family:inherit;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.lv{display:inline-block;white-space:nowrap;padding:4px 12px;border-radius:999px;font-weight:800;font-size:13px;color:#fff}
+.small{font-size:14px;color:var(--mut)}
+@media(max-width:860px){.g2,.g3{grid-template-columns:minmax(0,1fr)}section{padding:52px 0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav .w{display:flex;align-items:center;gap:20px;height:64px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:20px;color:var(--deep);text-decoration:none}
+.logo svg{width:26px;height:26px}
+.nav nav{display:flex;gap:4px;margin-left:auto}
+.nav nav a{color:var(--mut);text-decoration:none;font-weight:600;font-size:14.5px;padding:10px 10px;border-radius:10px}
+.nav nav a:hover{color:var(--deep);background:var(--foam)}
+.nav .btn{min-height:40px;font-size:14px}
+@media(max-width:1000px){.nav nav{display:none}.nav .btn{margin-left:auto}}
+</style>
+<header class="nav"><div class="w">
+<a class="logo" href="#cek"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C11 10 6 15.5 6 21a10 10 0 0 0 20 0C26 15.5 21 10 16 2z" fill="#0b7fa3"/><path d="M10 21.5c2-1.6 4-1.6 6 0s4 1.6 6 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>TirtaJawa</a>
+<nav><a href="#cek">Cek daerahmu</a><a href="#peta">Peta</a><a href="#rumah">Cek air rumah</a><a href="#olah">Olah air</a><a href="#aksi">Aksi</a><a href="#lapor">Lapor</a><a href="#pemda">Untuk pemda</a><a href="#riset">Riset</a></nav>
+<a class="btn" href="#lapor">Lapor pencemaran</a>
+</div></header>
+
+<style>
+.hero{background:linear-gradient(170deg,#053651 0%,#06486b 45%,#0b7fa3 100%);color:#fff;position:relative;overflow:hidden;padding:64px 0 0}
+.hero .w{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center;position:relative;z-index:1;padding-bottom:84px}
+.hero h1{font-size:clamp(34px,5vw,52px);font-weight:800;margin-bottom:16px}
+.hero p{font-size:18px;color:#d5ecf5;max-width:560px;margin:0 0 26px}
+.sbox{position:relative;max-width:540px}
+.sbox input{border:0;border-radius:999px;padding:16px 22px;font-size:17px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.sugg{position:absolute;left:0;right:0;top:62px;background:#fff;border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.22);overflow:hidden;display:none;z-index:30}
+.sugg button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:12px 20px;font:15px inherit;font-family:inherit;color:var(--ink);cursor:pointer;min-height:44px}
+.sugg button:hover,.sugg button:focus{background:var(--foam)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;font-size:14px;color:#cfe7f1}
+.chips button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:8px 14px;font:600 14px inherit;font-family:inherit;cursor:pointer;min-height:38px}
+.res{background:#fff;color:var(--ink);border-radius:22px;padding:26px;box-shadow:0 20px 50px rgba(0,0,0,.25);min-height:380px}
+.res .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.res h3{font-size:26px}
+.res .pv{color:var(--mut);font-size:14px}
+.gauge{display:flex;align-items:flex-end;gap:16px;margin:18px 0 8px}
+.gauge b{font-size:56px;line-height:1;color:var(--deep);font-weight:800}
+.scale{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 4px}
+.scale i{height:10px;border-radius:5px;opacity:.25}.scale i.on{opacity:1}
+.scale+div{display:grid;grid-template-columns:repeat(4,1fr);font-size:11.5px;color:var(--mut)}
+.res p{color:var(--mut);font-size:15px}
+.res ul{padding-left:18px;margin:10px 0 0;font-size:14.5px}.res li{margin:5px 0}
+.flag{background:#fff4e5;border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
+.res .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.res .acts .btn{min-height:40px;font-size:14px}
+.wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:70px}
+@media(max-width:860px){.hero .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="hero" id="cek"><div class="w">
+<div>
+<h1>Seberapa aman air di daerahmu?</h1>
+<p>Ketik nama kabupaten/kota untuk melihat berapa banyak desa di sana yang melaporkan pencemaran air, apa pemicunya, dan apa yang bisa kamu lakukan.</p>
+<div class="sbox"><label for="q" class="sr" style="position:absolute;left:-9999px">Cari kabupaten/kota</label><input id="q" placeholder="Contoh: Kab. Bekasi, Kota Semarang" autocomplete="off"><div class="sugg" id="sugg" role="listbox"></div></div>
+<div class="chips" id="chips">Coba: </div>
+</div>
+<div class="res" id="res" aria-live="polite"></div>
+</div>
+<svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C180 70 360 10 540 30s360 40 540 10 300-20 360-10V70H0z" fill="#f4f8fa"/></svg>
+</div>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:-20px;position:relative;z-index:2}
+.stat{background:#fff;border-radius:18px;padding:20px 22px;border:1px solid var(--line)}
+.stat b{display:block;font-size:32px;color:var(--deep);font-weight:800;line-height:1.1}
+.stat span{font-size:14px;color:var(--mut)}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div class="w"><div class="stats" id="stats"></div>
+<p class="small" style="margin-top:10px">Sumber: BPS, Potensi Desa (Podes) 2025. "Tercemar" berarti desa/kelurahan yang dilaporkan mengalami pencemaran air dalam setahun terakhir. DKI Jakarta tidak termasuk.</p></div>
+
+<style>
+#map{height:540px;border-radius:18px;border:1px solid var(--line);z-index:1}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ctl select{width:auto;min-height:44px}
+.lg{display:flex;flex-direction:column;gap:10px}
+.lg div{display:flex;align-items:center;gap:10px;font-size:14.5px}
+.lg i{width:16px;height:16px;border-radius:50%;flex:none}
+.provrow{display:grid;grid-template-columns:120px minmax(0,1fr) 52px;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.provrow .b{height:12px;border-radius:6px;background:var(--sea)}
+@media(max-width:860px){.mrow{grid-template-columns:minmax(0,1fr)}#map{height:420px}}
+</style>
+<section id="peta"><div class="w">
+<h2>Satu dari sembilan desa di Jawa melaporkan air tercemar</h2>
+<p class="lead">Tiap lingkaran adalah satu kabupaten/kota. Warna menunjukkan status, ukuran menunjukkan jumlah desa tercemar. Ketuk lingkaran untuk melihat detail daerah itu.</p>
+<div class="ctl"><select id="prov" aria-label="Pilih provinsi"><option value="">Semua provinsi</option></select>
+<select id="var" aria-label="Tampilkan"><option value="pct">Status pencemaran air</option><option value="X7">% desa: sampah dibakar/dibuang sembarangan naik</option><option value="X1">% desa berbasis industri</option><option value="X8">% desa: pabrik/industri bertambah</option><option value="X9">% desa mengalami banjir</option></select></div>
+<div class="mrow"><div id="map" role="region" aria-label="Peta"></div>
+<div><div class="card"><b>Status desa tercemar</b><div class="lg" id="lg" style="margin-top:12px"></div>
+<p class="small" style="margin:14px 0 0">Ukuran lingkaran: jumlah desa tercemar.</p></div>
+<div class="card" style="margin-top:16px"><b>Per provinsi</b><div id="provbars"></div></div></div></div>
+</div></section>
+
+<style>
+#rumah{background:#fff}
+.chk{display:grid;gap:10px}
+.chk label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;cursor:pointer;font-size:15px;min-height:44px}
+.chk label:hover{background:var(--foam)}
+.chk input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--deep)}
+.chk h3{font-size:16px;margin:12px 0 2px;color:var(--deep)}
+.out{position:sticky;top:84px}
+.meter{height:14px;border-radius:7px;background:var(--foam);overflow:hidden;margin:14px 0}
+.meter i{display:block;height:100%;width:0;border-radius:7px;transition:width .3s}
+.out ol{padding-left:20px;margin:8px 0}.out li{margin:6px 0;font-size:15px}
+</style>
+<section id="rumah"><div class="w">
+<h2>Cek air di rumahmu dalam 1 menit</h2>
+<p class="lead">Centang yang sesuai dengan air dan sumber air di rumahmu. Ini bukan uji laboratorium, tapi membantu kamu tahu kapan harus waspada.</p>
+<div class="g2">
+<div class="chk" id="chk"></div>
+<div><div class="card out" id="out"></div></div>
+</div></div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+.st{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;position:relative}
+.st::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--deep);color:#fff;font-weight:800;margin-bottom:12px}
+.st h3{font-size:18px;margin-bottom:6px}.st p{margin:0;font-size:15px;color:var(--mut)}
+.warn{background:#fff4e5;border:1px solid #f3d3a4;border-radius:18px;padding:22px;margin-top:20px}
+.warn h3{font-size:18px;margin-bottom:6px}
+@media(max-width:960px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="olah"><div class="w">
+<h2>Cara mengolah air supaya aman diminum</h2>
+<p class="lead">Kalau air di rumahmu dari sumur, sungai, atau sumber yang belum tentu aman, lakukan empat langkah dasar pengolahan air minum rumah tangga ini.</p>
+<div class="steps" id="steps"></div>
+<div class="g2" style="margin-top:20px">
+<div class="warn"><h3>Setelah banjir</h3><p style="margin:0">Air sumur yang terendam banjir hampir pasti tercemar. Jangan dipakai untuk minum atau masak sampai sumur dikuras dan dibersihkan. Untuk desinfeksi dengan kaporit, minta takaran dan pendampingan dari petugas Puskesmas setempat.</p></div>
+<div class="warn" style="background:var(--foam);border-color:#bfe0ec"><h3>Merebus tidak menghilangkan semua cemaran</h3><p style="margin:0">Merebus membunuh kuman, tapi tidak menghilangkan logam berat, minyak, atau bahan kimia dari limbah pabrik. Kalau air berbau kimia, berminyak, atau berwarna aneh, cari sumber air lain dan minta pemeriksaan ke Puskesmas atau laboratorium kesehatan daerah.</p></div>
+</div></div></section>
+
+<style>
+#aksi{background:var(--deep);color:#fff}
+#aksi .lead{color:#cfe7f1}
+.find{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:34px}
+.fd{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:22px}
+.fd b{font-size:40px;font-weight:800;display:block;line-height:1;color:#ffb703}
+.fd h3{font-size:18px;margin:10px 0 6px}.fd p{margin:0;font-size:15px;color:#d5ecf5}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:700 15px inherit;font-family:inherit;cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--deep)}
+.todo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.todo div{background:#fff;color:var(--ink);border-radius:14px;padding:16px 18px;font-size:15px}
+.todo div b{display:block;color:var(--deep);margin-bottom:2px}
+@media(max-width:860px){.find,.todo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="aksi"><div class="w">
+<h2>Yang paling berkaitan dengan air tercemar, dan yang bisa kita lakukan</h2>
+<p class="lead">Dari penelitian kami atas 113 kabupaten/kota, tiga temuan ini paling kuat. Daftar aksinya disusun langsung dari temuan tersebut.</p>
+<div class="find">
+<div class="fd"><b>+29%</b><h3>Sampah dibakar atau dibuang sembarangan</h3><p>Daerah dengan lebih banyak desa yang mengalami kenaikan pembakaran/pembuangan sampah ilegal punya laju desa tercemar sekitar 29% lebih tinggi. Berlaku di seluruh 113 kab/kota.</p></div>
+<div class="fd"><b>+23%</b><h3>Desa yang bergantung pada industri</h3><p>Semakin banyak desa berbasis industri, semakin tinggi laju desa tercemar, sekitar 23%. Juga berlaku di seluruh 113 kab/kota.</p></div>
+<div class="fd"><b>+14%</b><h3>Banjir</h3><p>Di 44 kab/kota, daerah yang lebih sering banjir punya laju desa tercemar lebih tinggi. Banjir membawa sampah dan limbah masuk ke sumur dan sungai.</p></div>
+</div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="todo" id="todo" role="tabpanel"></div>
+<p style="font-size:13.5px;color:#cfe7f1;margin-top:16px">Angka di atas adalah median IRR dari model GWCOMPR untuk kenaikan satu simpangan baku. Hasil ini menunjukkan keterkaitan, bukan sebab-akibat.</p>
+</div></section>
+
+<style>
+.lap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.form{display:grid;gap:12px}
+.form label{font-weight:700;font-size:14px;display:grid;gap:6px}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+pre.tpl{white-space:pre-wrap;background:#0d2233;color:#e6f2f7;border-radius:14px;padding:18px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:0;min-height:220px}
+.chn{display:grid;gap:10px;margin-top:16px}
+.chn a{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);background:#fff}
+.chn a b{color:var(--deep)}.chn a span{display:block;font-size:13.5px;color:var(--mut)}
+@media(max-width:860px){.lap,.form .two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="lapor"><div class="w">
+<h2>Melihat pencemaran? Laporkan</h2>
+<p class="lead">Isi form singkat ini, lalu salin teks laporan yang sudah rapi ke kanal pengaduan resmi. Laporan yang lengkap (lokasi, waktu, foto) lebih cepat ditindaklanjuti. Form ini tidak mengirim apa pun dan tidak menyimpan datamu.</p>
+<div class="lap">
+<div class="card form">
+<div class="two"><label>Kabupaten/kota<select id="lk"></select></label><label>Desa/kelurahan, kecamatan<input id="ld" placeholder="Contoh: Desa Sukamaju, Kec. Cibarusah"></label></div>
+<div class="two"><label>Jenis pencemaran<select id="lj"><option>Air sungai berubah warna/berbau</option><option>Limbah pabrik dibuang ke saluran/sungai</option><option>Sampah dibuang atau dibakar di bantaran sungai</option><option>Air sumur warga berubah warna/berbau</option><option>Ikan mati di sungai/kolam</option><option>Lainnya</option></select></label><label>Kapan terlihat<input id="lw" type="date"></label></div>
+<label>Ciri yang terlihat<input id="lc" placeholder="Contoh: air hitam pekat, bau menyengat, berbusa"></label>
+<label>Dugaan sumber (kalau tahu)<input id="ls" placeholder="Contoh: pipa buangan di belakang pabrik X"></label>
+<p class="small" style="margin:0">Siapkan juga foto atau video dan titik lokasi dari aplikasi peta untuk dilampirkan saat melapor.</p>
+</div>
+<div><pre class="tpl" id="tpl"></pre>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="cp">Salin teks laporan</button><span id="cpm" class="small" style="align-self:center"></span></div>
+<div class="chn">
+<a href="https://kemenlh.lapor.go.id" target="_blank" rel="noopener"><b>SP4N-LAPOR! Kementerian Lingkungan Hidup</b><span>kemenlh.lapor.go.id: kanal pengaduan resmi KLH/BPLH untuk dugaan pencemaran</span></a>
+<a href="https://www.lapor.go.id" target="_blank" rel="noopener"><b>LAPOR! nasional</b><span>lapor.go.id: laporan diteruskan ke instansi terkait, termasuk pemda</span></a>
+<a href="#lapor" onclick="return false"><b>Dinas Lingkungan Hidup (DLH) kabupaten/kota</b><span>Datang langsung atau hubungi DLH daerahmu. Untuk keadaan darurat yang membahayakan nyawa, hubungi 112.</span></a>
+</div></div></div>
+</div></section>
+
+<style>
+#pemda{background:#fff}
+.tw{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:16px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+th{position:sticky;top:0;background:#f7fafb;font-size:13px;color:var(--mut);cursor:pointer;user-select:none;z-index:1}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--foam)}
+.fl{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fdebd9;color:#8a3d0c;margin:2px 4px 2px 0}
+</style>
+<section id="pemda"><div class="w">
+<h2>Untuk pemerintah daerah: di mana harus mulai</h2>
+<p class="lead">Urutan 113 kabupaten/kota berdasarkan persentase desa tercemar, lengkap dengan faktor yang menonjol di tiap daerah (di atas 75% daerah lain di Jawa). Ketuk baris untuk melihat detail.</p>
+<div class="ctl"><input id="tq" placeholder="Saring nama kabupaten/kota" style="max-width:320px"><select id="tf" aria-label="Saring status"><option value="">Semua status</option><option value="3">Sangat tinggi</option><option value="2">Tinggi</option><option value="1">Sedang</option><option value="0">Rendah</option></select></div>
+<div class="tw"><table id="tbl"><thead><tr><th data-k="rank">#</th><th data-k="nama">Kabupaten/kota</th><th data-k="pct">% desa tercemar</th><th data-k="lvl">Status</th><th>Faktor menonjol</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+#riset .kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+#riset .kv span{color:var(--mut)}
+.hb{display:grid;grid-template-columns:150px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.hb i{height:18px;border-radius:5px;background:#a9c6d8;display:block}.hb i.w{background:var(--ok)}
+details{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-top:14px}
+summary{cursor:pointer;font-weight:700;color:var(--deep);min-height:28px}
+.irr{display:grid;grid-template-columns:44px minmax(0,1fr) 60px 70px;gap:10px;font-size:14px;padding:7px 0;border-bottom:1px solid var(--line);align-items:center}
+</style>
+<section id="riset"><div class="w">
+<h2>Di balik data: penelitian yang mendasari website ini</h2>
+<p class="lead">Website ini adalah luaran dari penelitian kami. Model statistik dipakai untuk menemukan faktor apa yang berkaitan dengan banyaknya desa tercemar, dan apakah pengaruhnya berbeda antarwilayah.</p>
+<div class="g2">
+<div class="card"><h3 style="font-size:20px;margin-bottom:10px">Ringkasan metode</h3>
+<div class="kv"><span>Unit</span><b>113 kab/kota, 5 provinsi</b></div>
+<div class="kv"><span>Data</span><b>Podes 2025 (BPS)</b></div>
+<div class="kv"><span>Respons</span><b>Jumlah desa tercemar air</b></div>
+<div class="kv"><span>Overdispersi Poisson</span><b>Ya (dispersi 4,84; p &lt; 0,001)</b></div>
+<div class="kv"><span>Uji spasial</span><b>BP, Moran's I, LISA signifikan</b></div>
+<div class="kv"><span>Model terpilih</span><b>GWCOMPR (AICc 836,79)</b></div>
+<div class="kv"><span>Pseudo-R²</span><b>0,794</b></div></div>
+<div class="card"><h3 style="font-size:20px;margin-bottom:10px">Perbandingan model (AICc, lebih kecil lebih baik)</h3><div id="aic"></div></div>
+</div>
+<details><summary>Semua faktor: median IRR lokal dan jumlah daerah signifikan</summary><div id="irr" style="margin-top:10px"></div>
+<p class="small">IRR di atas 1 berarti berkaitan dengan lebih banyak desa tercemar, di bawah 1 lebih sedikit. X5 (pupuk kimia) berarah menurunkan; ini kemungkinan karena X5 menandai daerah agraris yang minim industri dan permukiman padat, bukan karena pupuk mencegah pencemaran.</p></details>
+<details><summary>Klaster spasial (LISA)</summary><p class="small">Moran's I global = 0,0666 (p = 0,031): daerah yang berdekatan cenderung mirip. Klaster lokal signifikan:</p><div id="lisa"></div></details>
+<details><summary>Batasan dan penelitian lanjutan</summary><ul class="small">
+<li>Podes berisi laporan aparat desa, bukan hasil uji kualitas air di laboratorium.</li>
+<li>Data satu tahun dan tingkat kabupaten/kota, sehingga hasilnya keterkaitan, bukan sebab-akibat.</li>
+<li>Bandwidth q = 112 mendekati seluruh wilayah, jadi perbedaan antarwilayah relatif kecil.</li>
+<li>Penelitian lanjutan: memakai data beberapa tahun (panel), unit desa atau kecamatan, dan menggabungkan data uji kualitas air sungai.</li></ul></details>
+</div></section>
+
+<style>
+.faq details{margin-top:10px}
+footer{background:#071b29;color:#b9cdd9;padding:48px 0;font-size:14.5px}
+footer a{color:#7fd3ec}
+footer .w{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px}
+@media(max-width:860px){footer .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="faq" style="padding-top:0"><div class="w">
+<h2 style="font-size:28px">Pertanyaan yang sering muncul</h2>
+<details><summary>Daerahku berstatus rendah. Apakah air di rumahku pasti aman?</summary><p>Belum tentu. Status dihitung per kabupaten/kota. Satu desa atau satu sumur bisa tercemar walaupun daerahnya rendah. Gunakan daftar cek air rumah dan tetap olah air sebelum diminum.</p></details>
+<details><summary>Dari mana datanya?</summary><p>Dari Potensi Desa (Podes) 2025 yang dirilis BPS untuk Jawa Barat, Jawa Tengah, Jawa Timur, Banten, dan DI Yogyakarta. Setiap desa/kelurahan melaporkan apakah terjadi pencemaran air dalam setahun terakhir.</p></details>
+<details><summary>Bagaimana status Rendah sampai Sangat tinggi ditentukan?</summary><p>Dari persentase desa/kelurahan tercemar: Rendah di bawah 5%, Sedang 5 sampai di bawah 15%, Tinggi 15 sampai di bawah 30%, Sangat tinggi 30% ke atas. Rata-rata Jawa (tanpa DKI) 11,2%.</p></details>
+<details><summary>Apakah form laporan mengirim data ke kalian?</summary><p>Tidak. Teks laporan dibuat di perangkatmu sendiri. Kamu yang menyalin dan mengirimkannya ke kanal resmi.</p></details>
+</div></section>
+
+<footer><div class="w">
+<div><a class="logo" href="#cek" style="color:#fff"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C11 10 6 15.5 6 21a10 10 0 0 0 20 0C26 15.5 21 10 16 2z" fill="#7fd3ec"/></svg>TirtaJawa</a>
+<p>Website pendamping penelitian <i>Factors Associated with Water-Polluted Villages in Java: An Overdispersed Count and Geographically Weighted Regression Approach</i>.</p>
+<p>Britney Angeline Soeseno dan Nadya Angelie Lislie, Research Methodology in Computer Science, Bina Nusantara University.</p></div>
+<div><b style="color:#fff">Sumber</b><p>BPS, Potensi Desa 2025. Jarak sumur dan tangki septik: SNI 2398:2017. Kanal pengaduan: KLH/BPLH. Peta dasar © OpenStreetMap contributors.</p>
+<p style="opacity:.75">Informasi di website ini bersifat edukasi dan tidak menggantikan pemeriksaan air oleh petugas kesehatan.</p></div>
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=1)=>Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sum=a=>a.reduce((s,v)=>s+v,0);
+const XK=["X1","X2","X3","X4","X5","X6","X7","X8","X9","X10"];
+const DATA=ROWS.map(a=>{const r={nama:a[0],prov:PROVS[a[1]],lat:a[2],lon:a[3],y:a[4],n:a[5],pct:Math.round(1e4*a[4]/a[5])/100};XK.forEach((k,i)=>r[k]=a[6+i]);return r;});
+const LV=[["Rendah","#1f8a5b"],["Sedang","#d39b12"],["Tinggi","#e0632a"],["Sangat tinggi","#b3261e"]];
+const lvl=p=>p<5?0:p<15?1:p<30?2:3;
+const ranked=[...DATA].sort((a,b)=>b.pct-a.pct);ranked.forEach((r,i)=>{r.rank=i+1;r.lvl=lvl(r.pct)});
+const Ytot=sum(DATA.map(r=>r.y)),Ntot=sum(DATA.map(r=>r.n)),AVG=100*Ytot/Ntot;
+const q75=k=>{const s=DATA.map(r=>r[k]).sort((a,b)=>a-b);return s[Math.floor(.75*s.length)]};
+const FX={X7:["Sampah dibakar/dibuang sembarangan meningkat","sampah"],X1:["Banyak desa berbasis industri","industri"],X8:["Pabrik/industri bertambah","industri"],X9:["Banyak desa kebanjiran","banjir"]};
+const Q75=Object.fromEntries(Object.keys(FX).map(k=>[k,q75(k)]));
+const flags=r=>Object.keys(FX).filter(k=>r[k]>=Q75[k]&&r[k]>0);
+const LISA={"Kota Depok":"HH","Kab. Cianjur":"LH","Kab. Purwakarta":"LH","Kab. Purbalingga":"LH","Kab. Batang":"LH","Kota Tangerang":"LH","Kota Tangerang Selatan":"LH"};
+const TIP={sampah:"Jangan membakar sampah atau membuangnya ke sungai. Pilah sampah dan ikut bank sampah atau layanan angkut desa.",industri:"Waspadai saluran buangan pabrik di dekat sungai. Kalau air berubah warna atau berbau kimia, dokumentasikan dan laporkan.",banjir:"Pastikan bibir sumur lebih tinggi dari genangan dan tertutup. Setelah banjir, jangan minum air sumur sebelum dibersihkan."};
+
+// stats
+$('stats').innerHTML=[[DATA.length,"kabupaten/kota di 5 provinsi"],[Ytot.toLocaleString('id-ID'),"desa/kelurahan melaporkan air tercemar"],[fmt(AVG)+"%","rata-rata desa tercemar"],[ranked.filter(r=>r.lvl>=2).length,"kab/kota berstatus tinggi atau sangat tinggi"]].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+
+// result card
+function card(r){
+ const L=LV[r.lvl],f=flags(r),lt=LISA[r.nama];
+ const cmp=r.pct>AVG?`${fmt(r.pct/AVG)}x rata-rata Jawa`:`di bawah rata-rata Jawa (${fmt(AVG)}%)`;
+ const tips=[...new Set(f.map(k=>FX[k][1]))].map(t=>TIP[t]);
+ if(!tips.length)tips.push("Tetap olah air sebelum diminum dan jaga jarak sumur minimal 10 meter dari tangki septik.");
+ const share=`Di ${r.nama}, ${r.y} dari ${r.n} desa/kelurahan (${fmt(r.pct)}%) melaporkan air tercemar menurut Podes 2025. Cek daerahmu di TirtaJawa: ${location.href.split('#')[0]}`;
+ $('res').innerHTML=`<div class="top"><div><h3>${esc(r.nama)}</h3><div class="pv">${esc(r.prov)} · peringkat ${r.rank} dari 113</div></div><span class="lv" style="background:${L[1]}">${L[0]}</span></div>
+ <div class="gauge"><b>${fmt(r.pct)}%</b><div class="small">${r.y} dari ${r.n} desa/kelurahan<br>melaporkan air tercemar · ${cmp}</div></div>
+ <div class="scale">${LV.map((l,i)=>`<i style="background:${l[1]}" class="${i==r.lvl?'on':''}"></i>`).join('')}</div><div>${LV.map(l=>`<span>${l[0]}</span>`).join('')}</div>
+ ${f.length?`<div class="flag"><b>Yang menonjol di sini:</b> ${f.map(k=>FX[k][0].toLowerCase()+` (${fmt(r[k])}% desa)`).join('; ')}.</div>`:''}
+ ${lt?`<div class="small" style="margin-top:8px">${lt=='HH'?'Daerah ini dan tetangganya sama-sama tinggi (klaster panas). Pencemaran kemungkinan lintas batas wilayah.':'Daerah ini relatif rendah tapi dikelilingi daerah yang tinggi. Perlu waspada aliran dari hulu.'}</div>`:''}
+ <b style="display:block;margin-top:14px;font-size:15px">Yang bisa kamu lakukan</b><ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul>
+ <div class="acts"><a class="btn" href="#rumah">Cek air rumahku</a><a class="btn ol" href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener">Bagikan ke WhatsApp</a></div>`;
+}
+function intro(){$('res').innerHTML=`<h3 style="font-size:22px;margin-bottom:8px">Hasil cek akan muncul di sini</h3><p class="small">Kamu akan melihat persentase desa tercemar di daerahmu, statusnya dibanding daerah lain, faktor yang menonjol, dan langkah yang bisa dilakukan.</p>
+ <div class="scale">${LV.map(l=>`<i style="background:${l[1]}" class="on"></i>`).join('')}</div><div>${LV.map(l=>`<span>${l[0]}</span>`).join('')}</div>
+ <p class="small" style="margin-top:18px">Tertinggi: <b>${esc(ranked[0].nama)}</b> (${fmt(ranked[0].pct)}%). Terendah: <b>${esc(ranked[112].nama)}</b> (${fmt(ranked[112].pct)}%).</p>`}
+intro();
+function pick(n){const r=DATA.find(d=>d.nama==n);if(!r)return;$('q').value=r.nama;$('sugg').style.display='none';card(r);try{history.replaceState(null,'','#cek')}catch(e){}if(window.innerWidth<860)$('res').scrollIntoView({behavior:'smooth',block:'start'});mark(r)}
+const q=$('q'),sg=$('sugg');
+q.addEventListener('input',()=>{const t=q.value.toLowerCase().replace(/kab(upaten)?\.?\s*/,'').trim();if(!t){sg.style.display='none';return}
+ const m=DATA.filter(r=>r.nama.toLowerCase().includes(t)).slice(0,7);
+ sg.innerHTML=m.length?m.map(r=>`<button data-n="${esc(r.nama)}">${esc(r.nama)} <span class="small">${esc(r.prov)}</span></button>`).join(''):'<button disabled>Tidak ditemukan. Data mencakup Jabar, Jateng, Jatim, Banten, DIY.</button>';sg.style.display='block'});
+q.addEventListener('keydown',e=>{if(e.key=='Enter'){const b=sg.querySelector('button[data-n]');b&&pick(b.dataset.n)}});
+sg.addEventListener('click',e=>{const b=e.target.closest('button[data-n]');b&&pick(b.dataset.n)});
+document.addEventListener('click',e=>{if(!e.target.closest('.sbox'))sg.style.display='none'});
+['Kota Pekalongan','Kab. Bekasi','Kota Surabaya','Kab. Sleman'].forEach(n=>$('chips').insertAdjacentHTML('beforeend',`<button data-n="${n}">${n}</button>`));
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');b&&pick(b.dataset.n)});
+
+// map
+const provs=[...new Set(DATA.map(r=>r.prov))];
+provs.forEach(p=>$('prov').insertAdjacentHTML('beforeend',`<option>${esc(p)}</option>`));
+const pv=provs.map(p=>{const rs=DATA.filter(r=>r.prov==p);return[p,100*sum(rs.map(r=>r.y))/sum(rs.map(r=>r.n))]}).sort((a,b)=>b[1]-a[1]);
+$('provbars').innerHTML=pv.map(p=>`<div class="provrow"><span>${esc(p[0])}</span><span class="b" style="width:${p[1]/pv[0][1]*100}%"></span><b>${fmt(p[1])}%</b></div>`).join('');
+const ramp=['#e4f3f8','#a8d8e6','#5fb4cc','#1f87a8','#06486b'];
+let map,layer,mk={};
+if(window.L){
+ map=L.map('map',{scrollWheelZoom:false}).setView([-7.35,110.3],7);
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:12,attribution:'© OpenStreetMap, © CARTO'}).addTo(map);
+ layer=L.layerGroup().addTo(map);
+}
+function draw(){
+ if(!map)return;const k=$('var').value,p=$('prov').value;layer.clearLayers();mk={};
+ const mx=Math.max(...DATA.map(r=>r[k]))||1;
+ DATA.filter(r=>!p||r.prov==p).forEach(r=>{
+  const c=k=='pct'?LV[r.lvl][1]:ramp[Math.min(4,Math.floor(r[k]/mx*5))];
+  const m=L.circleMarker([r.lat,r.lon],{radius:6+Math.sqrt(r.y)*1.5,fillColor:c,fillOpacity:.85,color:'#fff',weight:1.5})
+   .bindTooltip(`<b>${esc(r.nama)}</b><br>${k=='pct'?fmt(r.pct)+'% desa tercemar ('+LV[r.lvl][0]+')':fmt(r[k])+'% desa'}`).on('click',()=>pick(r.nama));
+  m.addTo(layer);mk[r.nama]=m});
+ $('lg').innerHTML=k=='pct'?LV.map((l,i)=>`<div><i style="background:${l[1]}"></i>${l[0]} <span class="small">(${['di bawah 5%','5 sampai 15%','15 sampai 30%','30% ke atas'][i]})</span></div>`).join(''):ramp.map((c,i)=>`<div><i style="background:${c};border:1px solid #cfdde5"></i>${fmt(mx*i/5,0)} sampai ${fmt(mx*(i+1)/5,0)}% desa</div>`).join('');
+ if(p)map.fitBounds(L.latLngBounds(DATA.filter(r=>r.prov==p).map(r=>[r.lat,r.lon])).pad(.2));else map.setView([-7.35,110.3],7);
+}
+function mark(r){if(!map||!mk[r.nama])return;map.setView([r.lat,r.lon],8);mk[r.nama].openTooltip()}
+$('var').addEventListener('change',draw);$('prov').addEventListener('change',draw);draw();
+
+// home checklist
+const CK=[["Air yang keluar dari keran atau sumur",[["Keruh atau ada endapan",2],["Berwarna (kuning, coklat, hitam)",2],["Berbau (anyir, busuk, atau seperti bahan kimia)",3],["Berasa aneh (asin, logam, pahit)",2],["Berbusa atau ada lapisan minyak",3]]],
+["Sumber dan lingkungan sekitar",[["Sumur berjarak kurang dari 10 meter dari tangki septik",3],["Sumur tanpa bibir atau tutup",1],["Ada pabrik, peternakan, atau TPS sampah dekat sumber air",2],["Tetangga sering membakar atau membuang sampah ke sungai",1],["Sumur pernah terendam banjir",3]]],
+["Kesehatan keluarga",[["Anggota keluarga sering diare atau gatal kulit setelah memakai air",3]]]];
+let html='',i=0;CK.forEach(([h,it])=>{html+=`<h3>${h}</h3>`;it.forEach(([t,w])=>{html+=`<label><input type="checkbox" id="ck${i}" data-w="${w}"> <span>${t}</span></label>`;i++})});
+$('chk').innerHTML=html;
+function score(){
+ const cs=[...document.querySelectorAll('#chk input')],on=cs.filter(c=>c.checked),s=sum(on.map(c=>+c.dataset.w)),t=on.map(c=>c.nextElementSibling.textContent);
+ const lv=s==0?0:s<=3?1:s<=7?2:3;
+ const head=[["Belum ada tanda bahaya","Tetap olah air sebelum diminum. Air jernih belum tentu bebas kuman."],["Perlu waspada","Ada tanda yang perlu diperhatikan. Olah air sebelum diminum dan perbaiki sumber risikonya."],["Risiko tinggi","Sebaiknya jangan minum air ini tanpa pengolahan. Pertimbangkan sumber air lain untuk minum."],["Risiko sangat tinggi","Hentikan pemakaian untuk minum dan masak. Minta pemeriksaan air ke Puskesmas."]][lv];
+ const rec=[];
+ if(t.some(x=>/septik/.test(x)))rec.push("Konsultasikan pemindahan sumur atau tangki septik. SNI 2398:2017 mensyaratkan jarak minimal 10 meter.");
+ if(t.some(x=>/bibir/.test(x)))rec.push("Buat bibir sumur setinggi lutut dan tutup sumur agar air hujan dan kotoran tidak masuk.");
+ if(t.some(x=>/banjir/.test(x)))rec.push("Kuras dan bersihkan sumur setelah banjir, lalu minta panduan desinfeksi ke Puskesmas.");
+ if(t.some(x=>/minyak|kimia|pabrik/.test(x)))rec.push("Cemaran kimia tidak hilang dengan direbus. Dokumentasikan dan laporkan lewat form di bawah.");
+ if(t.some(x=>/sampah/.test(x)))rec.push("Ajak RT atau desa membuat jadwal angkut atau bank sampah. Ini faktor terkuat dalam penelitian kami.");
+ if(t.some(x=>/diare/.test(x)))rec.push("Periksakan anggota keluarga ke Puskesmas dan sebutkan sumber air yang dipakai.");
+ if(lv>0)rec.push("Minta uji kualitas air ke Puskesmas atau laboratorium kesehatan daerah (Labkesda).");
+ rec.push("Ikuti empat langkah mengolah air di bagian berikutnya.");
+ $('out').innerHTML=`<span class="lv" style="background:${LV[lv][1]}">${head[0]}</span><div class="meter"><i style="width:${Math.min(100,s/12*100)}%;background:${LV[lv][1]}"></i></div><p style="margin:0 0 10px">${head[1]}</p><b>Saran untukmu</b><ol>${rec.map(x=>`<li>${x}</li>`).join('')}</ol>
+ <p class="small" style="margin:12px 0 0">${on.length} dari ${cs.length} tanda dicentang. Hasil ini panduan awal, bukan hasil laboratorium.</p>`;
+}
+$('chk').addEventListener('change',score);score();
+
+// steps
+$('steps').innerHTML=[["Endapkan dan saring","Diamkan air keruh di wadah bersih sampai kotoran mengendap, lalu tuang bagian atasnya melalui kain bersih atau saringan."],["Rebus sampai mendidih","Didihkan air sampai bergolak, biarkan mendidih sekitar satu menit, lalu dinginkan dalam keadaan tertutup."],["Simpan di wadah tertutup","Pakai wadah bersih bertutup, bersihkan rutin, dan letakkan jauh dari jangkauan hewan."],["Ambil dengan cara aman","Ambil air lewat keran wadah atau gayung khusus yang bersih. Jangan mencelupkan tangan atau gelas."]].map(s=>`<div class="st"><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join('');
+
+// actions tabs
+const ACT={"Warga":[["Jangan bakar atau buang sampah ke sungai","Pilah sampah organik dan anorganik. Ini faktor terkuat dalam penelitian kami."],["Jaga sumur","Jarak minimal 10 meter dari tangki septik, beri bibir dan tutup."],["Olah air sebelum minum","Endapkan, saring, rebus, simpan tertutup."],["Laporkan buangan limbah","Foto, catat lokasi, dan laporkan ke kanal resmi."]],
+"Desa dan RT":[["Bank sampah dan jadwal angkut","Kurangi alasan warga membakar atau membuang sampah ke sungai."],["Pantau saluran pabrik","Catat dan laporkan buangan limbah yang mencurigakan ke DLH."],["Siapkan sumur pascabanjir","Data sumur warga yang rawan terendam dan koordinasi dengan Puskesmas."],["Tanam pohon di bantaran","Bantu menahan erosi dan sampah yang masuk ke sungai."]],
+"Pemerintah daerah":[["Prioritaskan daerah berstatus tinggi","Gunakan tabel prioritas di bawah untuk memilih lokasi pengawasan."],["Perkuat layanan sampah desa","Fasilitas angkut dan TPS3R di daerah dengan pembuangan ilegal tinggi."],["Awasi industri","Perketat pengawasan izin pembuangan air limbah di daerah dengan banyak desa industri."],["Kerja sama lintas daerah","Klaster spasial menunjukkan pencemaran ikut aliran sungai, jadi penanganan perlu lintas kabupaten/kota."]]};
+const tabs=$('tabs');Object.keys(ACT).forEach((k,i)=>tabs.insertAdjacentHTML('beforeend',`<button role="tab" aria-selected="${i==0}" data-k="${k}">${k}</button>`));
+function act(k){tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k==k));$('todo').innerHTML=ACT[k].map(a=>`<div><b>${a[0]}</b>${a[1]}</div>`).join('')}
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');b&&act(b.dataset.k)});act("Warga");
+
+// report
+[...DATA].sort((a,b)=>a.nama.localeCompare(b.nama)).forEach(r=>$('lk').insertAdjacentHTML('beforeend',`<option>${esc(r.nama)}</option>`));
+const d=new Date(),pad=n=>String(n).padStart(2,'0');$('lw').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function tpl(){const v=id=>$(id).value.trim();const w=v('lw')?new Date(v('lw')+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'(tanggal)';
+ $('tpl').textContent=`Perihal: Laporan dugaan pencemaran air\n\nLokasi: ${v('ld')||'(desa/kelurahan, kecamatan)'}, ${v('lk')}\nWaktu terlihat: ${w}\nJenis: ${v('lj')}\nCiri yang terlihat: ${v('lc')||'(warna, bau, busa, dll.)'}\nDugaan sumber: ${v('ls')||'belum diketahui'}\n\nMohon pemeriksaan dan tindak lanjut. Foto/video dan titik lokasi terlampir.`}
+['lk','ld','lj','lw','lc','ls'].forEach(id=>$(id).addEventListener('input',tpl));tpl();
+$('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('tpl').textContent);$('cpm').textContent='Tersalin. Tempel di kanal pengaduan.'}catch(e){const r=document.createRange();r.selectNodeContents($('tpl'));getSelection().removeAllRanges();getSelection().addRange(r);$('cpm').textContent='Teks sudah diblok, tekan Ctrl+C atau salin manual.'}});
+
+// table
+let sk='rank',sd=1;
+function tbl(){const t=$('tq').value.toLowerCase(),f=$('tf').value;
+ const rs=ranked.filter(r=>r.nama.toLowerCase().includes(t)&&(f===''||r.lvl==f)).sort((a,b)=>{const x=a[sk],y=b[sk];return(typeof x=='string'?x.localeCompare(y):x-y)*sd});
+ $('tbl').tBodies[0].innerHTML=rs.map(r=>`<tr data-n="${esc(r.nama)}"><td>${r.rank}</td><td><b>${esc(r.nama)}</b><br><span class="small">${esc(r.prov)}</span></td><td><b>${fmt(r.pct)}%</b> <span class="small">(${r.y}/${r.n})</span></td><td><span class="lv" style="background:${LV[r.lvl][1]}">${LV[r.lvl][0]}</span></td><td>${flags(r).map(k=>`<span class="fl">${FX[k][0]}</span>`).join('')||'<span class="small">-</span>'}</td></tr>`).join('')}
+$('tbl').tHead.addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;sd=sk==k?-sd:(k=='pct'||k=='lvl'?-1:1);sk=k;tbl()});
+$('tbl').tBodies[0].addEventListener('click',e=>{const tr=e.target.closest('tr');if(tr){pick(tr.dataset.n);$('cek').scrollIntoView({behavior:'smooth'})}});
+$('tq').addEventListener('input',tbl);$('tf').addEventListener('change',tbl);tbl();
+
+// research
+const A=[["GWCOMPR",836.79],["COM-Poisson",838.67],["GWNBR",842.70],["NB2",842.55],["GWNBRg",845.38],["Poisson-Lognormal",847.42],["GWPR",964.20],["GW Binomial",994.51]].sort((a,b)=>a[1]-b[1]);
+$('aic').innerHTML=A.map(a=>`<div class="hb"><span>${a[0]}</span><i class="${a[0]=='GWCOMPR'?'w':''}" style="width:${Math.max(4,(a[1]-820)/(994.51-820)*100)}%"></i><b>${fmt(a[1])}</b></div>`).join('')+'<p class="small">Sumbu batang dimulai dari 820. Hijau: model terpilih.</p>';
+const XL={X1:"Desa berbasis industri",X2:"Desa di tepi laut",X3:"Desa dengan sentra industri",X4:"Desa dengan pengolahan/daur ulang sampah",X5:"Peningkatan pupuk kimia dan pestisida",X6:"Penggundulan hutan",X7:"Peningkatan pembakaran/pembuangan sampah ilegal",X8:"Peningkatan pabrik dan industri",X9:"Mengalami banjir",X10:"Penanaman pohon dan mangrove"};
+$('irr').innerHTML='<div class="irr small"><b>Kode</b><b>Faktor</b><b>IRR</b><b>Signifikan</b></div>'+[["X7",1.293,113],["X1",1.231,113],["X5",0.714,81],["X2",0.861,53],["X9",1.144,44],["X8",1.125,39],["X6",1.032,6],["X10",0.942,0],["X3",1.061,0],["X4",1.013,0]].map(([k,v,s])=>`<div class="irr"><b>${k}</b><span>${XL[k]}</span><b style="color:${s==0?'var(--mut)':v>1?'var(--vhi)':'var(--ok)'}">${fmt(v,3)}</b><span>${s}/113</span></div>`).join('');
+$('lisa').innerHTML=Object.entries(LISA).map(([n,c])=>{const r=DATA.find(x=>x.nama==n);return `<div class="kv"><span>${c=='HH'?'Tinggi dikelilingi tinggi (HH)':'Rendah dikelilingi tinggi (LH)'}</span><b>${esc(n)}${r?' · '+fmt(r.pct)+'%':''}</b></div>`}).join('');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
